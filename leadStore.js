@@ -13,7 +13,7 @@ function ensureFiles() {
   if (!fs.existsSync(LEADS_CSV_PATH)) {
     fs.writeFileSync(
       LEADS_CSV_PATH,
-      "timestamp,phone,profileName,customerName,requirement,preferredTime,source\n",
+      "timestamp,phone,profileName,customerName,requirement,preferredTime,source,productId,status\n",
       "utf8"
     );
   }
@@ -60,7 +60,9 @@ async function saveLead(lead) {
     customerName: lead.customerName || "",
     requirement: lead.requirement || "",
     preferredTime: lead.preferredTime || "Anytime",
-    source: "WhatsApp Bot",
+    source: lead.source || "WhatsApp Bot",
+    productId: lead.productId || "",
+    status: lead.status || "NEW",
   };
 
   const existing = JSON.parse(fs.readFileSync(LEADS_JSON_PATH, "utf8"));
@@ -76,6 +78,8 @@ async function saveLead(lead) {
       escapeCsv(record.requirement),
       escapeCsv(record.preferredTime),
       escapeCsv(record.source),
+      escapeCsv(record.productId),
+      escapeCsv(record.status),
     ].join(",") + "\n";
   fs.appendFileSync(LEADS_CSV_PATH, csvRow, "utf8");
 
