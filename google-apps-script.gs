@@ -1,7 +1,5 @@
 /**
- * Free Google Sheets Inventory & Order Backend for Retail WhatsApp Bot
- *
- * Create 2 tabs in your Google Sheet:
+ * Free Google Sheets Inventory, Order & Restock Alert Backend for Retail WhatsApp Bot
  *
  * Tab 1: "Products" (Row 1 headers):
  *   ID | CategoryID | CategoryTitle | Name | Price | Qty | Unit
@@ -10,12 +8,19 @@
  *   OrderID | Timestamp | Phone | CustomerName | DeliveryNote | ItemsSummary | TotalAmount | Status
  *
  * Tab 3: "Leads" (Row 1 headers):
- *   Timestamp | Phone | WhatsAppName | CustomerName | Requirement | PreferredTime | Source
- *
- * Deploy -> New deployment -> Web app:
- *   - Execute as: Me
- *   - Who has access: Anyone
+ *   Timestamp | Phone | WhatsAppName | CustomerName | Requirement | PreferredTime | Source | ProductID | Status
  */
+
+var STORE_EMAIL = "pnlokeswari@gmail.com";
+var BOT_BASE_URL = "https://retail-whatsapp-bot.onrender.com";
+var BOT_VERIFY_TOKEN = "my_retail_store_verify_token_123";
+
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu("🛍️ Store Bot")
+    .addItem("🔔 Send Restock Alerts Now", "checkAndSendRestockAlerts")
+    .addToUi();
+}
 
 function doGet(e) {
   try {
@@ -51,12 +56,76 @@ function doGet(e) {
   }
 }
 
-// Replace with your Gmail address to receive instant order & lead emails:
-var STORE_EMAIL = "";
-
 function testEmail() {
   var to = STORE_EMAIL || Session.getEffectiveUser().getEmail();
   MailApp.sendEmail(to, "WhatsApp Bot Email Test", "Your Google Sheets Gmail alert is working!");
+}
+
+/**
+ * Checks "Leads" for Status == "WAITING" where the matching Product in "Products" now has Qty > 0,
+ * triggers WhatsApp notification via Render /restock-notify, and marks Status = "NOTIFIED".
+ * Can be run from the "🛍️ Store Bot" menu OR attached to an installable On edit trigger.
+ */
+function checkAndSendRestockAlerts() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var productsSheet = ss.getSheetByName("Products");
+  var leadsSheet = ss.getSheetByName("Leads");
+  if (!productsSheet || !leadsSheet) return;
+
+  var prodRows = productsSheet.getDataRange().getValues();
+  var stockMap = {};
+  for (var i = 1; i < prodRows.length; i++) {
+    var pid = String(prodRows[i][0] || "").trim();
+    if (!pid) continue;
+    stockMap[pid] = {
+      productId: pid,
+      productName: String(prodRows[i][3] || "").trim(),
+      price: Number(prodRows[i][4]) || 0,
+      qty: Number(prodRows[i][5]) || 0,
+      unit: String(prodRows[i][6] || "pc").trim(),
+    };
+  }
+
+  var leadRows = leadsSheet.getDataRange().getValues();
+  var notifications = [];
+  for (var j = 1; j < leadRows.length; j++) {
+    var phone = String(leadRows[j][1] || "").trim();
+    var productId = String(leadRows[j][7] || "").trim();
+    var status = String(leadRows[j][8] || "").trim().toUpperCase();
+
+    if (status === "WAITING" && productId && stockMap[productId] && stockMap[productId].qty > 0) {
+      notifications.push({
+        rowIndex: j + 1,
+        phone: phone,
+        customerName: String(leadRows[j][3] || "Customer").trim(),
+        productId: productId,
+        productName: stockMap[productId].productName,
+        price: stockMap[productId].price,
+        qty: stockMap[productId].qty,
+        unit: stockMap[productId].unit,
+      });
+    }
+  }
+
+  if (notifications.length === 0) return;
+
+  var res = UrlFetchApp.fetch(BOT_BASE_URL + "/restock-notify", {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify({
+      secret: BOT_VERIFY_TOKEN,
+      notifications: notifications,
+    }),
+    muteHttpExceptions: true,
+  });
+
+  var result = JSON.parse(res.getContentText() || "{}");
+  var notified = result.notified || [];
+  for (var k = 0; k < notified.length; k++) {
+    if (notified[k].rowIndex) {
+      leadsSheet.getRange(notified[k].rowIndex, 9).setValue("NOTIFIED");
+    }
+  }
 }
 
 function doPost(e) {
@@ -85,7 +154,7 @@ function doPost(e) {
         for (var j = 0; j < data.items.length; j++) {
           var ordered = data.items[j];
           for (var i = 1; i < rows.length; i++) {
-            if (String(rows[i][0]) === String(ordered.id)) {
+            if (String(rows[i][0]).trim() === String(ordered.id).trim()) {
               var currentQty = Number(rows[i][5]) || 0;
               var updatedQty = Math.max(0, currentQty - (Number(ordered.qty) || 0));
               productsSheet.getRange(i + 1, 6).setValue(updatedQty);
@@ -122,6 +191,8 @@ function doPost(e) {
       data.requirement || "",
       data.preferredTime || "",
       data.source || "WhatsApp Bot",
+      data.productId || "",
+      data.status || "NEW",
     ]);
 
     if (storeEmail) {
@@ -132,6 +203,7 @@ function doPost(e) {
           "Customer Name: " + (data.customerName || "-") + "\n" +
           "Phone: +" + (data.phone || "-") + "\n" +
           "Requirement: " + (data.requirement || "-") + "\n" +
+          "Status: " + (data.status || "NEW") + "\n" +
           "Preferred Time: " + (data.preferredTime || "Anytime"),
       });
     }
