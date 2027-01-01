@@ -1,0 +1,142 @@
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const express = require("express");
+const wa = require("./whatsappClient");
+const botLogic = require("./botLogic");
+const leadStore = require("./leadStore");
+const catalogStore = require("./catalogStore");
+
+// Lightweight .env loader (no extra dependency needed)
+function loadEnvFile() {
+  const envPath = path.join(__dirname, ".env");
+  if (!fs.existsSync(envPath)) return;
+  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eqIndex = trimmed.indexOf("=");
+    if (eqIndex === -1) continue;
+    const key = trimmed.slice(0, eqIndex).trim();
+    const val = trimmed.slice(eqIndex + 1).trim();
+    if (!process.env[key]) {
+      process.env[key] = val;
+    }
+  }
+}
+
+loadEnvFile();
+
+const app = express();
+
+// Capture raw body for optional Meta X-Hub-Signature-256 verification
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    },
+  })
+);
+
+function verifyMetaSignature(req) {
+  const appSecret = process.env.APP_SECRET;
+  if (!appSecret) return true; // Skip if not configured
+
+  const signature = req.headers["x-hub-signature-256"];
+  if (!signature || !req.rawBody) return false;
+
+  const expected =
+    "sha256=" + crypto.createHmac("sha256", appSecret).update(req.rawBody).digest("hex");
+
+  const sigBuf = Buffer.from(signature);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(sigBuf, expBuf);
+}
+
+// Health check (for Render / UptimeRobot keep-alive)
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok", service: "retail-whatsapp-bot" });
+});
+
+// View captured leads locally
+app.get("/leads", (_req, res) => {
+  res.status(200).json({ count: leadStore.getLeads().length, leads: leadStore.getLeads() });
+});
+
+// View captured orders locally
+app.get("/orders", (_req, res) => {
+  res.status(200).json({ count: leadStore.getOrders().length, orders: leadStore.getOrders() });
+});
+
+// View live catalog with stock qty & pricing
+app.get("/catalog", async (_req, res) => {
+  const catalog = await catalogStore.getCatalog();
+  res.status(200).json(catalog);
+});
+
+// 1. Meta Webhook Verification (GET /webhook)
+app.get("/webhook", (req, res) => {
+  const mode = req.query["hub.mode"];
+  const token = req.query["hub.verify_token"];
+  const challenge = req.query["hub.challenge"];
+
+  const verifyToken = process.env.VERIFY_TOKEN || "my_retail_store_verify_token_123";
+
+  if (mode === "subscribe" && token === verifyToken) {
+    console.log("[Webhook Verified]");
+    return res.status(200).send(challenge);
+  }
+  return res.sendStatus(403);
+});
+
+// 2. Meta Incoming Messages Webhook (POST /webhook)
+app.post("/webhook", async (req, res) => {
+  if (!verifyMetaSignature(req)) {
+    return res.sendStatus(401);
+  }
+
+  // Acknowledge Meta immediately to prevent retries
+  res.sendStatus(200);
+
+  try {
+    const body = req.body;
+    if (body.object !== "whatsapp_business_account") return;
+
+    for (const entry of body.entry || []) {
+      for (const change of entry.changes || []) {
+        const value = change.value || {};
+        const messages = value.messages || [];
+        const statuses = value.statuses || [];
+        const contacts = value.contacts || [];
+
+        for (const st of statuses) {
+          console.log(
+            `[Webhook Status] to=${st.recipient_id} status=${st.status}`,
+            st.errors ? JSON.stringify(st.errors) : ""
+          );
+        }
+
+        for (const message of messages) {
+          const from = message.from;
+          const contact = contacts.find((c) => c.wa_id === from);
+          const profileName = contact?.profile?.name || "";
+
+          await wa.markAsRead(message.id).catch(() => {});
+          await botLogic.handleIncomingMessage({ from, profileName, message });
+        }
+      }
+    }
+  } catch (err) {
+    console.error("[Webhook Processing Error]", err);
+  }
+});
+
+if (require.main === module) {
+  const port = process.env.PORT || 3000;
+  app.listen(port, () => {
+    console.log(`Retail WhatsApp Bot running on port ${port}`);
+  });
+}
+
+module.exports = app;
