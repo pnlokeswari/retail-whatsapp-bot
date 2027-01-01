@@ -146,7 +146,7 @@ async function sendProductDetail(to, item, currency) {
   if (item.qty <= 0) {
     return wa.sendButtons(to, body + "\nCurrently out of stock. Check other items below:", [
       { id: "btn_products", title: "⬅️ Browse Catalog" },
-      { id: "btn_callback", title: "🔔 Notify Restock" },
+      { id: `restock:${item.id}`, title: "🔔 Notify Restock" },
     ]);
   }
 
@@ -452,6 +452,34 @@ async function handleIncomingMessage({ from, profileName, message }) {
       { id: "btn_products", title: "🛍️ Browse Catalog" },
       { id: "btn_store_info", title: "🕒 Store Info" },
     ]);
+  }
+
+  // 1-tap Restock Alert signup (restock:<itemId>)
+  if (actionId.startsWith("restock:")) {
+    const itemId = actionId.slice(8);
+    const found = catalogStore.findItemById(catalog, itemId);
+    const itemName = found ? found.item.name : itemId;
+
+    await leadStore.saveLead({
+      phone: from,
+      profileName,
+      customerName: profileName || "Customer",
+      requirement: itemName,
+      preferredTime: "On Restock",
+      source: "Restock Alert",
+      productId: itemId,
+      status: "WAITING",
+    });
+
+    resetFlowKeepCart(session);
+    return wa.sendButtons(
+      from,
+      `🔔 *Restock Alert Set!*\n\nWe'll notify you right here on WhatsApp as soon as *${itemName}* is back in stock.`,
+      [
+        { id: "btn_products", title: "🛍️ Browse Catalog" },
+        { id: "btn_cart", title: "🛒 My Cart" },
+      ]
+    );
   }
 
   // Restock / general callback request
