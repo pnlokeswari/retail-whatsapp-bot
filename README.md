@@ -1,6 +1,10 @@
 # Retail Store WhatsApp Bot (Minimum-Investment ₹0 Setup)
 
-A lightweight **Customer Support & Lead Capture** bot built on the official **Meta WhatsApp Cloud API** using **Node.js + Express**.
+A lightweight **Customer Support, Live Catalog (Qty / Availability / Price), Cart & Order Capture** bot built on the official **Meta WhatsApp Cloud API** using **Node.js + Express** and **Google Sheets + Gmail**.
+
+## Agency Playbook & Onboarding Docs
+- **[CLIENT_ONBOARDING_PREREQUISITES.md](./CLIENT_ONBOARDING_PREREQUISITES.md)** — What to collect from the client before starting work & Client vs. Agency control matrix.
+- **[AGENCY_DELIVERY_WORKFLOW.md](./AGENCY_DELIVERY_WORKFLOW.md)** — Step-by-step 6-stage delivery SOP from Google Sheets & Meta permanent token setup to Render deploy & live QA.
 
 ## Why this costs ₹0 to start
 1. **WhatsApp Cloud API (Free Service Tier):** Under Meta's pricing, **user-initiated service conversations** (when a customer messages your store first and you reply within 24 hours) are **free**.
