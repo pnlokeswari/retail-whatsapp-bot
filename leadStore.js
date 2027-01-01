@@ -142,9 +142,30 @@ function getOrders() {
   return JSON.parse(fs.readFileSync(ORDERS_JSON_PATH, "utf8"));
 }
 
+async function markOrderPaid(orderId, paymentId = "") {
+  ensureFiles();
+  const orders = JSON.parse(fs.readFileSync(ORDERS_JSON_PATH, "utf8"));
+  const target = orders.find((o) => o.orderId === orderId);
+  if (target) {
+    target.status = "PAID";
+    target.paymentId = paymentId;
+    fs.writeFileSync(ORDERS_JSON_PATH, JSON.stringify(orders, null, 2), "utf8");
+  }
+
+  await syncToGoogleSheets({
+    type: "payment_update",
+    orderId,
+    paymentId,
+    status: "PAID",
+    timestamp: new Date().toISOString(),
+  });
+  return target || { orderId, status: "PAID", paymentId };
+}
+
 module.exports = {
   saveLead,
   saveOrder,
   getLeads,
   getOrders,
+  markOrderPaid,
 };
