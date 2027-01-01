@@ -266,6 +266,7 @@ async function runTests() {
     assert.ok(order, "Order should be saved");
     assert.strictEqual(order.totalAmount, 2147);
     assert.ok(order.orderId.startsWith("ORD-"));
+    assert.strictEqual(catData.upiId, "9441931342@ybl");
 
     // Verify stock qty decremented on disk
     const updatedCatalog = catalogStore.loadLocalCatalog();
