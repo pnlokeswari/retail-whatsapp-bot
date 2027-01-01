@@ -6,6 +6,7 @@ const wa = require("./whatsappClient");
 const botLogic = require("./botLogic");
 const leadStore = require("./leadStore");
 const catalogStore = require("./catalogStore");
+const razorpay = require("./razorpayClient");
 
 // Lightweight .env loader (no extra dependency needed)
 function loadEnvFile() {
@@ -109,6 +110,40 @@ app.post("/restock-notify", async (req, res) => {
   }
 
   res.status(200).json({ notified, failed });
+});
+
+// Razorpay payment webhook (marks order PAID in Google Sheets & notifies customer)
+app.post("/razorpay-webhook", async (req, res) => {
+  const signature = req.headers["x-razorpay-signature"];
+  if (!razorpay.verifyWebhookSignature(req.rawBody, signature)) {
+    return res.status(401).json({ error: "Invalid Razorpay signature" });
+  }
+
+  res.status(200).json({ received: true });
+
+  try {
+    const event = req.body?.event;
+    if (event !== "payment_link.paid") return;
+
+    const pl = req.body?.payload?.payment_link?.entity || {};
+    const payment = req.body?.payload?.payment?.entity || {};
+    const orderId = pl.reference_id || pl.notes?.orderId || "";
+    const phone = String(pl.notes?.phone || pl.customer?.contact || "").replace(/[^\d]/g, "");
+    const paymentId = payment.id || "";
+
+    if (orderId) {
+      await leadStore.markOrderPaid(orderId, paymentId);
+    }
+
+    if (phone) {
+      await wa.sendText(
+        phone,
+        `✅ *Payment Received for ${orderId}!*\nThank you for your payment${paymentId ? ` (Ref: ${paymentId})` : ""}. Your order is confirmed for dispatch!`
+      );
+    }
+  } catch (err) {
+    console.error("[Razorpay Webhook Error]", err);
+  }
 });
 
 // 1. Meta Webhook Verification (GET /webhook)
