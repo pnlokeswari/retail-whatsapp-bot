@@ -40,6 +40,9 @@
   - Available Stock Quantity (`Qty`)
   - Unit (`pc`, `bottle`, `kg`, `pack`, `set`)
 - [ ] **Order Notification Gmail:** Gmail address where the store wants instant order & enquiry email alerts.
+- [ ] **Payment Collection Details (choose one):**
+  - **Razorpay (Recommended for instant UPI/Card links & auto `PAID` status):** Client's KYC-verified Razorpay account (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`).
+  - **Fallback ₹0 UPI ID:** Store UPI ID (e.g., `store@ybl`) if not using Razorpay.
 
 ---
 
