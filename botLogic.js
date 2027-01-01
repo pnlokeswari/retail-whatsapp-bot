@@ -439,13 +439,28 @@ async function handleIncomingMessage({ from, profileName, message }) {
       )
       .join("\n");
 
+    const upiId = process.env.STORE_UPI_ID || catalog.upiId || "";
+    let upiSection = "";
+    if (upiId) {
+      const upiLink =
+        `upi://pay?pa=${encodeURIComponent(upiId)}` +
+        `&pn=${encodeURIComponent(catalog.storeName)}` +
+        `&am=${order.totalAmount}&cu=INR&tn=${encodeURIComponent(order.orderId)}`;
+      upiSection =
+        `\n\n💳 *Pay via UPI (₹0 Fee):*\n` +
+        `• UPI ID: \`${upiId}\`\n` +
+        `• 1-Tap Pay: ${upiLink}\n` +
+        `_(Or pay Cash on Delivery. Reply with payment screenshot after paying!)_`;
+    }
+
     const confirmMsg =
       `✅ *Order Confirmed! (${order.orderId})*\n\n` +
       `${itemLines}\n` +
       `━━━━━━━━━━━━━━\n` +
       `💵 *Total: ${catalogStore.formatPrice(order.totalAmount, currency)}*\n` +
       `👤 *Name:* ${order.customerName}\n` +
-      `📍 *Delivery:* ${order.deliveryNote}\n\n` +
+      `📍 *Delivery:* ${order.deliveryNote}` +
+      `${upiSection}\n\n` +
       `Our store team will confirm dispatch shortly! Support: ${catalog.supportPhone}`;
 
     return wa.sendButtons(from, confirmMsg, [
