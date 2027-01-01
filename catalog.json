@@ -1,0 +1,56 @@
+{
+  "storeName": "HomeNeeds Retail Store",
+  "tagline": "Everyday household essentials with live stock & pricing",
+  "currency": "₹",
+  "hours": "Mon–Sat: 9:00 AM – 9:30 PM | Sun: 10:00 AM – 2:00 PM",
+  "address": "Shop #12, Main Road, Hyderabad - 500001",
+  "mapsLink": "https://maps.google.com/?q=Hyderabad",
+  "supportPhone": "+91 98765 43210",
+  "offers": "🎉 *Today's Household Offers:*\n• Flat 10% OFF on orders above ₹1,000\n• Free local delivery within 5 km\n• Buy 2 Dishwash Gels & save ₹40",
+  "categories": [
+    {
+      "id": "cat_cleaning",
+      "title": "Cleaning & Laundry",
+      "description": "Detergents, floor & dish cleaners",
+      "items": [
+        { "id": "cln_detergent_2l", "name": "Liquid Detergent (2L)", "price": 349, "qty": 25, "unit": "bottle" },
+        { "id": "cln_dishwash_750", "name": "Dishwash Gel (750ml)", "price": 165, "qty": 18, "unit": "bottle" },
+        { "id": "cln_floor_1l", "name": "Floor Cleaner Citrus (1L)", "price": 199, "qty": 4, "unit": "bottle" },
+        { "id": "cln_microfiber_4", "name": "Microfiber Cloths (4 pcs)", "price": 229, "qty": 0, "unit": "pack" }
+      ]
+    },
+    {
+      "id": "cat_kitchen",
+      "title": "Kitchen Essentials",
+      "description": "Bottles, cookware, tools & wraps",
+      "items": [
+        { "id": "kit_bottle_1l", "name": "Insulated Steel Bottle (1L)", "price": 599, "qty": 12, "unit": "pc" },
+        { "id": "kit_frypan_24", "name": "Non-Stick Frying Pan (24cm)", "price": 749, "qty": 6, "unit": "pc" },
+        { "id": "kit_kettle_15", "name": "Electric Kettle (1.5L)", "price": 899, "qty": 3, "unit": "pc" },
+        { "id": "kit_spatula_3", "name": "Silicone Spatula Set (3 pcs)", "price": 299, "qty": 15, "unit": "set" }
+      ]
+    },
+    {
+      "id": "cat_storage",
+      "title": "Storage & Organization",
+      "description": "Containers, baskets & jars",
+      "items": [
+        { "id": "stg_containers_6", "name": "Airtight Container Set (6)", "price": 449, "qty": 10, "unit": "set" },
+        { "id": "stg_laundry_bsk", "name": "Folding Laundry Basket", "price": 399, "qty": 7, "unit": "pc" },
+        { "id": "stg_fridge_tray", "name": "Fridge Organizer Trays (4)", "price": 499, "qty": 2, "unit": "set" },
+        { "id": "stg_spice_12", "name": "Spice Rack (12 Jars)", "price": 649, "qty": 5, "unit": "set" }
+      ]
+    },
+    {
+      "id": "cat_utility",
+      "title": "Home Utility & Care",
+      "description": "Mops, bins, bulbs & daily needs",
+      "items": [
+        { "id": "utl_spin_mop", "name": "360° Spin Mop with Bucket", "price": 899, "qty": 8, "unit": "set" },
+        { "id": "utl_dustbin_12l", "name": "Pedal Dustbin (12L)", "price": 479, "qty": 9, "unit": "pc" },
+        { "id": "utl_led_9w_4", "name": "LED Bulb 9W (Pack of 4)", "price": 320, "qty": 30, "unit": "pack" },
+        { "id": "utl_ext_cord", "name": "Extension Cord 4-Socket", "price": 429, "qty": 0, "unit": "pc" }
+      ]
+    }
+  ]
+}
