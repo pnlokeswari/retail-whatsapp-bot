@@ -5,9 +5,9 @@ const http = require("http");
 
 // Ensure dry-run mode (no real Meta API or Google Sheets calls)
 process.env.VERIFY_TOKEN = "test_verify_token";
-process.env.WHATSAPP_TOKEN = "";
-process.env.PHONE_NUMBER_ID = "";
-process.env.GOOGLE_SHEETS_WEBHOOK_URL = "";
+process.env.WHATSAPP_TOKEN = "your_dry_run_token";
+process.env.PHONE_NUMBER_ID = "dry_run_id";
+process.env.GOOGLE_SHEETS_WEBHOOK_URL = "disabled";
 
 const app = require("./server");
 const botLogic = require("./botLogic");
@@ -122,7 +122,7 @@ async function runTests() {
     assert.ok(kettleRow.description.includes("Low Stock (3 left)"));
     console.log("PASS: Product list shows live price & availability");
 
-    // 5. Out-of-stock item offers Notify Restock instead of Add Qty
+    // 5. Out-of-stock item offers 1-tap Notify Restock & saves WAITING lead
     const oosOut = await botLogic.handleIncomingMessage({
       from: phone,
       profileName: "Anita",
@@ -132,7 +132,55 @@ async function runTests() {
       },
     });
     assert.ok(oosOut.payload.interactive.body.text.includes("Out of Stock"));
-    console.log("PASS: Out-of-stock item handled properly");
+    assert.strictEqual(oosOut.payload.interactive.action.buttons[1].reply.id, "restock:cln_microfiber_4");
+
+    const restockSignup = await botLogic.handleIncomingMessage({
+      from: phone,
+      profileName: "Anita",
+      message: {
+        type: "interactive",
+        interactive: { type: "button_reply", button_reply: { id: "restock:cln_microfiber_4", title: "Notify Restock" } },
+      },
+    });
+    assert.ok(restockSignup.payload.interactive.body.text.includes("Restock Alert Set"));
+
+    const leadsRes = await fetch(`${baseUrl}/leads`);
+    const leadsData = await leadsRes.json();
+    const waitingLead = leadsData.leads.find((l) => l.productId === "cln_microfiber_4" && l.status === "WAITING");
+    assert.ok(waitingLead, "Expected WAITING restock lead to be saved");
+    console.log("PASS: Out-of-stock 1-tap restock signup saved WAITING lead");
+
+    // 5b. Test POST /restock-notify endpoint (auth + notification)
+    const unauthNotify = await fetch(`${baseUrl}/restock-notify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ secret: "wrong", notifications: [] }),
+    });
+    assert.strictEqual(unauthNotify.status, 401);
+
+    const okNotify = await fetch(`${baseUrl}/restock-notify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret: "test_verify_token",
+        notifications: [
+          {
+            rowIndex: 2,
+            phone,
+            customerName: "Anita",
+            productId: "cln_microfiber_4",
+            productName: "Microfiber Cloths (4 pcs)",
+            price: 229,
+            qty: 10,
+            unit: "pack",
+          },
+        ],
+      }),
+    });
+    assert.strictEqual(okNotify.status, 200);
+    const notifyData = await okNotify.json();
+    assert.strictEqual(notifyData.notified.length, 1);
+    console.log("PASS: POST /restock-notify authenticated and sent restock alert");
 
     // 6. Keyword search ("detergent") opens product detail directly
     const searchOut = await botLogic.handleIncomingMessage({
