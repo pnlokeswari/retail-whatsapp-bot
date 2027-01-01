@@ -1,6 +1,7 @@
 const wa = require("./whatsappClient");
 const leadStore = require("./leadStore");
 const catalogStore = require("./catalogStore");
+const razorpay = require("./razorpayClient");
 
 // In-memory conversation & cart state (auto-expires after 60 minutes)
 const sessions = new Map();
@@ -440,9 +441,30 @@ async function handleIncomingMessage({ from, profileName, message }) {
       .join("\n");
 
     const upiId = process.env.STORE_UPI_ID || catalog.upiId || "";
-    let upiSection = "";
-    if (upiId) {
-      upiSection =
+    let paymentSection = "";
+
+    // Prefer Razorpay Payment Link if configured; fall back to copyable UPI ID
+    if (razorpay.isConfigured()) {
+      try {
+        const link = await razorpay.createPaymentLink({
+          orderId: order.orderId,
+          amountInr: order.totalAmount,
+          customerName: order.customerName,
+          phone: order.phone,
+        });
+        if (link?.shortUrl) {
+          paymentSection =
+            `\n\n💳 *Pay Online (UPI / Card / Netbanking):*\n` +
+            `👉 ${link.shortUrl}\n` +
+            `_(Instant confirmation! Or pay Cash on Delivery)_`;
+        }
+      } catch (err) {
+        console.warn("[Razorpay Link Fallback to UPI]", err.message);
+      }
+    }
+
+    if (!paymentSection && upiId) {
+      paymentSection =
         `\n\n💳 *Pay via UPI (₹0 Fee):*\n` +
         `• *UPI ID:* \`${upiId}\`\n` +
         `• *Amount:* ${catalogStore.formatPrice(order.totalAmount, currency)}\n` +
@@ -457,7 +479,7 @@ async function handleIncomingMessage({ from, profileName, message }) {
       `💵 *Total: ${catalogStore.formatPrice(order.totalAmount, currency)}*\n` +
       `👤 *Name:* ${order.customerName}\n` +
       `📍 *Delivery:* ${order.deliveryNote}` +
-      `${upiSection}\n\n` +
+      `${paymentSection}\n\n` +
       `Our store team will confirm dispatch shortly! Support: ${catalog.supportPhone}`;
 
     return wa.sendButtons(from, confirmMsg, [
