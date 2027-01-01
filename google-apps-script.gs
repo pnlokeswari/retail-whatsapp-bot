@@ -134,6 +134,20 @@ function doPost(e) {
     var data = JSON.parse(e.postData.contents);
     var storeEmail = STORE_EMAIL || Session.getEffectiveUser().getEmail();
 
+    if (data.type === "payment_update") {
+      var ordersSheet = ss.getSheetByName("Orders");
+      if (ordersSheet && data.orderId) {
+        var orderRows = ordersSheet.getDataRange().getValues();
+        for (var r = 1; r < orderRows.length; r++) {
+          if (String(orderRows[r][0]).trim() === String(data.orderId).trim()) {
+            ordersSheet.getRange(r + 1, 8).setValue(data.status || "PAID");
+            break;
+          }
+        }
+      }
+      return jsonResponse({ status: "payment_updated", orderId: data.orderId });
+    }
+
     if (data.type === "order") {
       var ordersSheet = ss.getSheetByName("Orders") || ss.insertSheet("Orders");
       ordersSheet.appendRow([
