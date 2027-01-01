@@ -2,6 +2,7 @@ const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const http = require("http");
+const crypto = require("crypto");
 
 // Ensure dry-run mode (no real Meta API or Google Sheets calls)
 process.env.VERIFY_TOKEN = "test_verify_token";
@@ -276,7 +277,36 @@ async function runTests() {
     assert.strictEqual(updatedDetergent.qty, 24); // 25 - 1 = 24
     console.log("PASS: Checkout confirmed order & deducted stock (Kettle: 3->1, Detergent: 25->24)");
 
-    console.log("\nAll catalog, qty, availability, price, cart & checkout tests passed!");
+    // 9. Test Razorpay webhook signature validation & PAID update
+    process.env.RAZORPAY_WEBHOOK_SECRET = "rzp_test_secret_123";
+    const rzpBody = JSON.stringify({
+      event: "payment_link.paid",
+      payload: {
+        payment_link: { entity: { reference_id: order.orderId, notes: { orderId: order.orderId, phone } } },
+        payment: { entity: { id: "pay_test_999" } },
+      },
+    });
+    const badRzp = await fetch(`${baseUrl}/razorpay-webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-razorpay-signature": "bad_sig" },
+      body: rzpBody,
+    });
+    assert.strictEqual(badRzp.status, 401);
+
+    const goodSig = crypto.createHmac("sha256", "rzp_test_secret_123").update(rzpBody).digest("hex");
+    const okRzp = await fetch(`${baseUrl}/razorpay-webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-razorpay-signature": goodSig },
+      body: rzpBody,
+    });
+    assert.strictEqual(okRzp.status, 200);
+    await new Promise((r) => setTimeout(r, 50));
+    const paidOrders = await (await fetch(`${baseUrl}/orders`)).json();
+    const paidOrder = paidOrders.orders.find((o) => o.orderId === order.orderId);
+    assert.strictEqual(paidOrder.status, "PAID");
+    console.log("PASS: Razorpay webhook verified signature and marked order PAID");
+
+    console.log("\nAll catalog, qty, availability, price, cart, checkout & Razorpay tests passed!");
   } finally {
     server.close();
     // Restore original catalog.json and remove test artifacts
