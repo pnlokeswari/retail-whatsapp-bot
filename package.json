@@ -1,0 +1,16 @@
+{
+  "name": "retail-whatsapp-bot",
+  "version": "1.0.0",
+  "description": "Minimum-investment WhatsApp Cloud API customer support & lead capture bot for a retail store",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test_webhook.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
