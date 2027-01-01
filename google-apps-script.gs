@@ -55,7 +55,7 @@ function doPost(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var data = JSON.parse(e.postData.contents);
-    var storeEmail = Session.getActiveUser().getEmail();
+    var storeEmail = Session.getEffectiveUser().getEmail();
 
     if (data.type === "order") {
       var ordersSheet = ss.getSheetByName("Orders") || ss.insertSheet("Orders");
