@@ -51,11 +51,19 @@ function doGet(e) {
   }
 }
 
+// Replace with your Gmail address to receive instant order & lead emails:
+var STORE_EMAIL = "";
+
+function testEmail() {
+  var to = STORE_EMAIL || Session.getEffectiveUser().getEmail();
+  MailApp.sendEmail(to, "WhatsApp Bot Email Test", "Your Google Sheets Gmail alert is working!");
+}
+
 function doPost(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var data = JSON.parse(e.postData.contents);
-    var storeEmail = Session.getEffectiveUser().getEmail();
+    var storeEmail = STORE_EMAIL || Session.getEffectiveUser().getEmail();
 
     if (data.type === "order") {
       var ordersSheet = ss.getSheetByName("Orders") || ss.insertSheet("Orders");
