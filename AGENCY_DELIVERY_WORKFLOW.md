@@ -31,13 +31,17 @@
    - **`Leads`**: `Timestamp | Phone | WhatsAppName | CustomerName | Requirement | PreferredTime | Source`
 2. Populate the **`Products`** tab (ensure unique `ID`s, numeric `Price` and `Qty`, and no stray spaces).
 3. Open **Extensions → Apps Script** and paste `google-apps-script.gs`.
-4. Set `var STORE_EMAIL = "<client_gmail>";` and **Save**.
-5. **Authorize Gmail:** Select `testEmail` in the toolbar → click **Run** → complete **Review permissions → Allow** → confirm test email arrives in client's inbox.
+4. Set `var STORE_EMAIL = "<client_gmail>";`, `BOT_BASE_URL`, and `BOT_VERIFY_TOKEN`, then **Save**.
+5. **Authorize Gmail & External Calls:**
+   - Select `testEmail` in the toolbar → click **Run** → complete **Review permissions → Allow**.
 6. Click **Deploy → New deployment → Web app**:
    - **Execute as:** `Me`
    - **Who has access:** `Anyone`
    - Copy the **Web App URL** (`GOOGLE_SHEETS_WEBHOOK_URL`).
-7. **Quick Verification:**
+7. **Enable Automatic Restock Alerts (1-Time Setup):**
+   - Reload the Google Sheet so **`🛍️ Store Bot`** appears in the top menu, and click **`🛍️ Store Bot → 🔔 Send Restock Alerts Now`** once to authorize `UrlFetchApp`.
+   - In **Apps Script → Triggers** (alarm-clock icon) → **+ Add Trigger**: Function **`checkAndSendRestockAlerts`**, Event source **`From spreadsheet`**, Event type **`On edit`** → **Save**.
+8. **Quick Verification:**
    - Open `<WEB_APP_URL>?action=catalog` in browser → confirm `HTTP 200` JSON with all products.
 
 ---
@@ -75,10 +79,20 @@
      - `WHATSAPP_TOKEN` = `<permanent_system_user_token>`
      - `GOOGLE_SHEETS_WEBHOOK_URL` = `<client_apps_script_url>`
      - *(Optional)* `OWNER_ALERT_NUMBER` = `<client_personal_whatsapp_with_91>`
-3. **Verify Live Endpoints:**
+     - *(Optional — Payment Links)* `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`
+     - *(Optional — Fallback UPI)* `STORE_UPI_ID` = `<client_upi_id>`
+   - *Tip:* If updating code on GitHub later, click **`Manual Deploy → Deploy latest commit`** in Render.
+3. **Configure Razorpay (If Using Payment Links):**
+   - Generate API Keys (**keep IP Whitelisting OFF / blank** so Render Free Tier is not blocked with `Access Denied`).
+   - Test first in **Test Mode** using UPI **`success@razorpay`**, then switch keys & webhook to **Live Mode** (`rzp_live_...`).
+   - Add Webhook in Razorpay (**Account & Settings → Webhooks → + Add New Webhook**): URL `https://<client-app>.onrender.com/razorpay-webhook`, Secret `<RAZORPAY_WEBHOOK_SECRET>`, Event **`payment_link.paid`**.
+   - *(Note: Without Razorpay, the bot falls back to plain copyable `STORE_UPI_ID` text—avoid `upi://pay` deep links for non-merchant IDs as PhonePe/GPay block them for security.)*
+4. **Verify Live Endpoints:**
    - `GET https://<client-app>.onrender.com/health` → `200 {"status":"ok"}`
    - `GET https://<client-app>.onrender.com/catalog` → `200` with client's Google Sheet items
-4. **Enable 24/7 Uptime (Free):**
+   - `POST https://<client-app>.onrender.com/restock-notify` → `200`
+   - `POST https://<client-app>.onrender.com/razorpay-webhook` (bad signature) → `401` (confirms endpoint & secret active)
+5. **Enable 24/7 Uptime (Free):**
    - Add `https://<client-app>.onrender.com/health` as a **5-minute HTTP monitor** on [uptimerobot.com](https://uptimerobot.com/) so Render never sleeps.
 
 ---
@@ -92,9 +106,10 @@
 3. **Run the 6-Point Live WhatsApp QA** (from a separate customer phone):
    - [ ] Send **`Hi`** → Interactive Main Menu (`Browse Catalog`, `My Cart`, `Hours & Location`) arrives in `< 2s`.
    - [ ] Type a product keyword (e.g., `detergent`) → Live price & stock qty appear.
-   - [ ] Test an **Out of Stock** item (`qty: 0`) → `Notify Restock` saves to **`Leads`** tab + sends email.
+   - [ ] Test an **Out of Stock** item (`qty: 0`) → `Notify Restock` saves `WAITING` to **`Leads`**, and changing `Qty` to `10` in `Products` auto-sends **`🎉 Back in Stock!`** and marks **`NOTIFIED`**.
    - [ ] Test **Over-Stock** validation → Requesting more than available `Qty` is blocked cleanly.
-   - [ ] Complete **Place Order** → Customer receives `ORD-XXXX` bill.
+   - [ ] Complete **Place Order** → Customer receives `ORD-XXXX` bill + Razorpay `rzp.io` link (or fallback UPI ID).
+   - [ ] Complete payment (Test Mode `success@razorpay` or Live) → Customer gets `✅ Payment Received!` on WhatsApp and `Orders` status updates to **`PAID`**.
    - [ ] Verify Google Sheet **`Orders`** row added, **`Products`** `Qty` auto-deducted, and **Gmail alert** received.
 
 ---
