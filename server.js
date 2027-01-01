@@ -75,6 +75,42 @@ app.get("/catalog", async (_req, res) => {
   res.status(200).json(catalog);
 });
 
+// Send restock WhatsApp alerts to waiting subscribers (called by Google Sheets)
+app.post("/restock-notify", async (req, res) => {
+  const expectedToken = process.env.VERIFY_TOKEN || "my_retail_store_verify_token_123";
+  const provided = req.body?.secret || req.headers["x-verify-token"];
+  if (provided !== expectedToken) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  const notifications = Array.isArray(req.body?.notifications) ? req.body.notifications : [];
+  const notified = [];
+  const failed = [];
+
+  for (const n of notifications) {
+    if (!n.phone || !n.productId || !n.productName) continue;
+    const priceText = catalogStore.formatPrice(n.price || 0, "₹");
+    const body =
+      `🎉 *Back in Stock!*\n\n` +
+      `*${n.productName}* is available again!\n` +
+      `💰 *Price:* ${priceText} per ${n.unit || "pc"}\n` +
+      `📦 *Available Qty:* ${n.qty}\n\n` +
+      `Tap below to order before it sells out:`;
+
+    try {
+      await wa.sendButtons(String(n.phone), body, [
+        { id: `item:${n.productId}`, title: "🛍️ Order Now" },
+        { id: "btn_products", title: "📋 Full Catalog" },
+      ]);
+      notified.push({ rowIndex: n.rowIndex, phone: n.phone, productId: n.productId });
+    } catch (err) {
+      failed.push({ rowIndex: n.rowIndex, phone: n.phone, error: err.message });
+    }
+  }
+
+  res.status(200).json({ notified, failed });
+});
+
 // 1. Meta Webhook Verification (GET /webhook)
 app.get("/webhook", (req, res) => {
   const mode = req.query["hub.mode"];
