@@ -442,15 +442,12 @@ async function handleIncomingMessage({ from, profileName, message }) {
     const upiId = process.env.STORE_UPI_ID || catalog.upiId || "";
     let upiSection = "";
     if (upiId) {
-      const upiLink =
-        `upi://pay?pa=${encodeURIComponent(upiId)}` +
-        `&pn=${encodeURIComponent(catalog.storeName)}` +
-        `&am=${order.totalAmount}&cu=INR&tn=${encodeURIComponent(order.orderId)}`;
       upiSection =
         `\n\n💳 *Pay via UPI (₹0 Fee):*\n` +
-        `• UPI ID: \`${upiId}\`\n` +
-        `• 1-Tap Pay: ${upiLink}\n` +
-        `_(Or pay Cash on Delivery. Reply with payment screenshot after paying!)_`;
+        `• *UPI ID:* \`${upiId}\`\n` +
+        `• *Amount:* ${catalogStore.formatPrice(order.totalAmount, currency)}\n` +
+        `• *Note:* ${order.orderId}\n` +
+        `_(Open PhonePe / GPay / Paytm → Pay to UPI ID above, or pay Cash on Delivery. Reply with screenshot after paying!)_`;
     }
 
     const confirmMsg =
