@@ -92,8 +92,12 @@ async function sendMainMenu(to, profileName, catalog, session) {
   );
 }
 
-async function sendCategoryList(to, catalog) {
-  const rows = catalog.categories.map((cat) => {
+async function sendCategoryList(to, catalog, page = 0) {
+  const PAGE_SIZE = 9; // Leaves 1 slot for Next Page or Today's Offers (Meta max = 10 rows)
+  const start = page * PAGE_SIZE;
+  const slice = catalog.categories.slice(start, start + PAGE_SIZE);
+
+  const rows = slice.map((cat) => {
     const inStockCount = cat.items.filter((i) => i.qty > 0).length;
     return {
       id: cat.id,
@@ -102,11 +106,25 @@ async function sendCategoryList(to, catalog) {
     };
   });
 
-  rows.push({
-    id: "cat_offers",
-    title: "🎉 Today's Offers",
-    description: "View active discounts & deals",
-  });
+  if (start + PAGE_SIZE < catalog.categories.length) {
+    rows.push({
+      id: `cat_page:${page + 1}`,
+      title: "➡️ More Categories",
+      description: `View remaining categories (${catalog.categories.length - (start + PAGE_SIZE)} more)`,
+    });
+  } else if (page > 0) {
+    rows.push({
+      id: "cat_page:0",
+      title: "⬅️ Back to Page 1",
+      description: "Return to first categories",
+    });
+  } else {
+    rows.push({
+      id: "cat_offers",
+      title: "🎉 Today's Offers",
+      description: "View active discounts & deals",
+    });
+  }
 
   return wa.sendList(
     to,
@@ -269,6 +287,13 @@ async function handleIncomingMessage({ from, profileName, message }) {
       { id: "btn_products", title: "🛍️ Browse Catalog" },
       { id: "btn_cart", title: "🛒 My Cart" },
     ]);
+  }
+
+  // Category pagination (cat_page:<n>)
+  if (actionId.startsWith("cat_page:")) {
+    const pageNum = parseInt(actionId.slice(9), 10) || 0;
+    resetFlowKeepCart(session);
+    return sendCategoryList(from, catalog, pageNum);
   }
 
   // Category selection -> list products with live price & stock qty
