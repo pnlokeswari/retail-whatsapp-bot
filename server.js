@@ -77,42 +77,67 @@ app.get("/catalog", async (_req, res) => {
   res.status(200).json(catalog);
 });
 
-// Mobile Delivery Boy Portal (PIN-protected)
+function resolveDeliveryPerson(pin) {
+  const provided = String(pin || "").trim();
+  if (!provided) return null;
+
+  const list = process.env.DELIVERY_PERSONS || "";
+  if (list.trim()) {
+    for (const entry of list.split(",")) {
+      const [code, ...nameParts] = entry.split(":");
+      const cleanCode = String(code || "").trim();
+      const name = nameParts.join(":").trim() || "Delivery Staff";
+      if (cleanCode && cleanCode === provided) {
+        return { code: cleanCode, name };
+      }
+    }
+    return null;
+  }
+
+  const fallbackPin = process.env.DELIVERY_PIN || "1234";
+  if (provided === fallbackPin) {
+    return { code: fallbackPin, name: "Delivery Staff" };
+  }
+  return null;
+}
+
+// Mobile Delivery Boy Portal (PIN-protected, supports individual codes)
 app.get("/delivery", async (req, res) => {
-  const expectedPin = process.env.DELIVERY_PIN || "1234";
   const providedPin = String(req.query.pin || "").trim();
 
   if (!providedPin) {
     return res.status(200).send(deliveryPage.renderPinPrompt());
   }
-  if (providedPin !== expectedPin) {
-    return res.status(401).send(deliveryPage.renderPinPrompt("Incorrect PIN. Please try again."));
+  const person = resolveDeliveryPerson(providedPin);
+  if (!person) {
+    return res.status(401).send(deliveryPage.renderPinPrompt("Incorrect code. Please try again."));
   }
 
   const forceRefresh = req.query.refresh === "1";
   const orders = await leadStore.getLiveOrders(forceRefresh);
   res.set("Cache-Control", "no-store");
-  res.status(200).send(deliveryPage.renderDeliveryDashboard(orders, providedPin));
+  res.status(200).send(deliveryPage.renderDeliveryDashboard(orders, providedPin, person.name));
 });
 
 app.post("/delivery/update", async (req, res) => {
-  const expectedPin = process.env.DELIVERY_PIN || "1234";
   const { pin, orderId, phone, status } = req.body || {};
-  if (String(pin || "").trim() !== expectedPin) {
-    return res.status(401).json({ error: "Invalid PIN" });
+  const person = resolveDeliveryPerson(pin);
+  if (!person) {
+    return res.status(401).json({ error: "Invalid delivery code" });
   }
   if (!orderId || !["OUT_FOR_DELIVERY", "DELIVERED"].includes(status)) {
     return res.status(400).json({ error: "Invalid orderId or status" });
   }
 
+  const deliveredBy = `${person.name} (${person.code})`;
   const cleanPhone = String(phone || "").replace(/[^\d]/g, "");
   const workPromise = (async () => {
-    await leadStore.updateOrderStatus(orderId, status);
+    await leadStore.updateOrderStatus(orderId, status, deliveredBy);
     if (cleanPhone) {
       const msg =
         status === "OUT_FOR_DELIVERY"
-          ? `🚚 *Out for Delivery!*\nYour order *${orderId}* is on the way. Please keep your phone reachable!`
-          : `✅ *Order Delivered! (${orderId})*\nThank you for shopping with us! Reply *Hi* anytime to order again.`;
+          ? `🚚 *Out for Delivery!*\nYour order *${orderId}* is on the way (${person.name}). Please keep your phone reachable!`
+          : `✅ *Order Delivered! (${orderId})*\nDelivered by ${person.name}. Thank you for shopping with us! Reply *Hi* anytime to order again.`;
       await wa.sendText(cleanPhone, msg);
     }
   })().catch((err) => {
@@ -124,7 +149,7 @@ app.post("/delivery/update", async (req, res) => {
     await workPromise;
   }
 
-  res.status(200).json({ ok: true, orderId, status });
+  res.status(200).json({ ok: true, orderId, status, deliveredBy });
 });
 
 // Send restock WhatsApp alerts to waiting subscribers (called by Google Sheets)
