@@ -7,6 +7,7 @@ const botLogic = require("./botLogic");
 const leadStore = require("./leadStore");
 const catalogStore = require("./catalogStore");
 const razorpay = require("./razorpayClient");
+const deliveryPage = require("./deliveryPage");
 
 // Lightweight .env loader (no extra dependency needed)
 function loadEnvFile() {
@@ -74,6 +75,48 @@ app.get("/orders", (_req, res) => {
 app.get("/catalog", async (_req, res) => {
   const catalog = await catalogStore.getCatalog();
   res.status(200).json(catalog);
+});
+
+// Mobile Delivery Boy Portal (PIN-protected)
+app.get("/delivery", async (req, res) => {
+  const expectedPin = process.env.DELIVERY_PIN || "1234";
+  const providedPin = String(req.query.pin || "").trim();
+
+  if (!providedPin) {
+    return res.status(200).send(deliveryPage.renderPinPrompt());
+  }
+  if (providedPin !== expectedPin) {
+    return res.status(401).send(deliveryPage.renderPinPrompt("Incorrect PIN. Please try again."));
+  }
+
+  const orders = await leadStore.getLiveOrders();
+  res.status(200).send(deliveryPage.renderDeliveryDashboard(orders, providedPin));
+});
+
+app.post("/delivery/update", async (req, res) => {
+  const expectedPin = process.env.DELIVERY_PIN || "1234";
+  const { pin, orderId, phone, status } = req.body || {};
+  if (String(pin || "").trim() !== expectedPin) {
+    return res.status(401).json({ error: "Invalid PIN" });
+  }
+  if (!orderId || !["OUT_FOR_DELIVERY", "DELIVERED"].includes(status)) {
+    return res.status(400).json({ error: "Invalid orderId or status" });
+  }
+
+  await leadStore.updateOrderStatus(orderId, status);
+
+  const cleanPhone = String(phone || "").replace(/[^\d]/g, "");
+  if (cleanPhone) {
+    const msg =
+      status === "OUT_FOR_DELIVERY"
+        ? `🚚 *Out for Delivery!*\nYour order *${orderId}* is on the way. Please keep your phone reachable!`
+        : `✅ *Order Delivered! (${orderId})*\nThank you for shopping with us! Reply *Hi* anytime to order again.`;
+    await wa.sendText(cleanPhone, msg).catch((err) => {
+      console.warn("[Delivery WhatsApp Notify Error]", err.message);
+    });
+  }
+
+  res.status(200).json({ ok: true, orderId, status });
 });
 
 // Send restock WhatsApp alerts to waiting subscribers (called by Google Sheets)
