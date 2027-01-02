@@ -461,7 +461,7 @@ async function handleIncomingMessage({ from, profileName, message }) {
     }
 
     // Re-validate & deduct stock atomically before confirming order
-    const stockResult = catalogStore.reserveAndDeductStock(session.cart);
+    const stockResult = await catalogStore.reserveAndDeductStock(session.cart);
     if (!stockResult.ok) {
       resetFlowKeepCart(session);
       return wa.sendButtons(
