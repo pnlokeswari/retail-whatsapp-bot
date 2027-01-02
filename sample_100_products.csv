@@ -1,0 +1,101 @@
+ID,CategoryID,CategoryTitle,Name,Price,Qty,Unit
+cln_detergent_2l,cat_cleaning,Cleaning & Laundry,Liquid Detergent (2L),349,25,bottle
+cln_dishwash_750,cat_cleaning,Cleaning & Laundry,Dishwash Gel (750ml),165,18,bottle
+cln_floor_1l,cat_cleaning,Cleaning & Laundry,Floor Cleaner Citrus (1L),199,3,bottle
+cln_microfiber_4,cat_cleaning,Cleaning & Laundry,Microfiber Cloths (4),229,0,pack
+cln_fabric_soft_1l,cat_cleaning,Cleaning & Laundry,Fabric Softener (1L),215,14,bottle
+cln_toilet_500,cat_cleaning,Cleaning & Laundry,Toilet Cleaner (500ml),99,30,bottle
+cln_glass_500,cat_cleaning,Cleaning & Laundry,Glass Cleaner Spray,110,12,bottle
+cln_scrub_pad_6,cat_cleaning,Cleaning & Laundry,Scrub Pads (Pack of 6),75,40,pack
+cln_bleach_1l,cat_cleaning,Cleaning & Laundry,Liquid Bleach (1L),120,9,bottle
+cln_stain_rem,cat_cleaning,Cleaning & Laundry,Stain Remover Spray,185,7,bottle
+kit_bottle_1l,cat_kitchen,Kitchen Essentials,Insulated Steel Bottle 1L,599,12,pc
+kit_frypan_24,cat_kitchen,Kitchen Essentials,Non-Stick Fry Pan 24cm,749,6,pc
+kit_kettle_15,cat_kitchen,Kitchen Essentials,Electric Kettle (1.5L),899,3,pc
+kit_spatula_3,cat_kitchen,Kitchen Essentials,Silicone Spatula Set (3),299,15,set
+kit_chop_board,cat_kitchen,Kitchen Essentials,Bamboo Chopping Board,329,11,pc
+kit_knife_set,cat_kitchen,Kitchen Essentials,Kitchen Knife Set (3),449,8,set
+kit_peeler_2,cat_kitchen,Kitchen Essentials,Steel Peeler & Grater,149,20,set
+kit_tawa_26,cat_kitchen,Kitchen Essentials,Non-Stick Roti Tawa 26cm,549,0,pc
+kit_strainer_2,cat_kitchen,Kitchen Essentials,Steel Tea Strainer (2),129,22,set
+kit_foil_9m,cat_kitchen,Kitchen Essentials,Aluminium Foil (9m),115,35,roll
+stg_containers_6,cat_storage,Storage & Organization,Airtight Containers (6),449,10,set
+stg_laundry_bsk,cat_storage,Storage & Organization,Folding Laundry Basket,399,7,pc
+stg_fridge_tray,cat_storage,Storage & Organization,Fridge Organizer Trays 4,499,2,set
+stg_spice_12,cat_storage,Storage & Organization,Spice Rack (12 Jars),649,5,set
+stg_shoe_rack,cat_storage,Storage & Organization,4-Tier Shoe Rack,799,4,pc
+stg_wardrobe_org,cat_storage,Storage & Organization,Wardrobe Storage Box,299,16,pc
+stg_hangers_12,cat_storage,Storage & Organization,Velvet Hangers (12 pcs),349,14,pack
+stg_underbed_bag,cat_storage,Storage & Organization,Underbed Blanket Bag,249,19,pc
+stg_cereal_disp,cat_storage,Storage & Organization,Grain Dispenser (5kg),599,0,pc
+stg_utensil_drn,cat_storage,Storage & Organization,Dish Drainer Rack,549,9,pc
+utl_spin_mop,cat_utility,Home Utility & Care,360 Spin Mop with Bucket,899,8,set
+utl_dustbin_12l,cat_utility,Home Utility & Care,Pedal Dustbin (12L),479,9,pc
+utl_led_9w_4,cat_utility,Home Utility & Care,LED Bulb 9W (Pack of 4),320,30,pack
+utl_ext_cord,cat_utility,Home Utility & Care,Extension Cord 4-Socket,429,0,pc
+utl_broom_soft,cat_utility,Home Utility & Care,No-Dust Soft Broom,179,25,pc
+utl_wiper_floor,cat_utility,Home Utility & Care,Long Handle Floor Wiper,199,18,pc
+utl_doormat_2,cat_utility,Home Utility & Care,Anti-Skid Doormat (2 pcs),349,15,set
+utl_trash_bags,cat_utility,Home Utility & Care,Garbage Bags (60 pcs),139,40,pack
+utl_aa_batt_8,cat_utility,Home Utility & Care,AA Batteries (Pack of 8),149,28,pack
+utl_glue_hooks,cat_utility,Home Utility & Care,Wall Adhesive Hooks (10),99,50,pack
+bth_towel_set,cat_bath,Bath & Personal Care,Cotton Bath Towels (2),599,14,set
+bth_handwash_750,cat_bath,Bath & Personal Care,Liquid Handwash (750ml),149,22,bottle
+bth_soap_disp,cat_bath,Bath & Personal Care,Ceramic Soap Dispenser,249,10,pc
+bth_bucket_20l,cat_bath,Bath & Personal Care,Heavy Duty Bucket (20L),299,8,pc
+bth_mug_15l,cat_bath,Bath & Personal Care,Bath Mug (1.5L),79,30,pc
+bth_bath_mat,cat_bath,Bath & Personal Care,Quick-Dry Bath Mat,279,12,pc
+bth_loofah_2,cat_bath,Bath & Personal Care,Bath Loofah (Pack of 2),119,25,pack
+bth_corner_shelf,cat_bath,Bath & Personal Care,Rustproof Corner Shelf,399,3,pc
+bth_shower_curt,cat_bath,Bath & Personal Care,Waterproof Shower Curtain,449,0,pc
+bth_brush_hold,cat_bath,Bath & Personal Care,Toothbrush Holder Stand,189,16,pc
+gro_basmati_5kg,cat_grocery,Grocery & Staples,Basmati Rice (5kg),549,20,bag
+gro_toor_dal_1kg,cat_grocery,Grocery & Staples,Toor Dal (1kg),175,28,pack
+gro_sun_oil_1l,cat_grocery,Grocery & Staples,Sunflower Oil (1L),155,35,pouch
+gro_atta_5kg,cat_grocery,Grocery & Staples,Whole Wheat Atta (5kg),265,18,bag
+gro_sugar_1kg,cat_grocery,Grocery & Staples,Refined Sugar (1kg),52,40,pack
+gro_salt_1kg,cat_grocery,Grocery & Staples,Iodized Salt (1kg),28,60,pack
+gro_poha_1kg,cat_grocery,Grocery & Staples,Thick Poha (1kg),72,22,pack
+gro_besan_500g,cat_grocery,Grocery & Staples,Pure Besan (500g),65,25,pack
+gro_ghee_500ml,cat_grocery,Grocery & Staples,Cow Ghee (500ml),349,10,jar
+gro_jaggery_1kg,cat_grocery,Grocery & Staples,Organic Jaggery (1kg),95,0,pack
+bev_tea_500g,cat_beverages,Tea, Coffee & Snacks,Assam Leaf Tea (500g),245,18,pack
+bev_coffee_100g,cat_beverages,Tea, Coffee & Snacks,Instant Coffee (100g),299,14,jar
+bev_green_tea_25,cat_beverages,Tea, Coffee & Snacks,Green Tea (25 Bags),149,20,box
+bev_biscuits_4,cat_beverages,Tea, Coffee & Snacks,Digestive Biscuits (4),120,30,pack
+bev_namkeen_400,cat_beverages,Tea, Coffee & Snacks,Aloo Bhujia (400g),110,25,pack
+bev_oats_1kg,cat_beverages,Tea, Coffee & Snacks,Rolled Oats (1kg),189,16,pack
+bev_peanut_but,cat_beverages,Tea, Coffee & Snacks,Peanut Butter (500g),225,11,jar
+bev_honey_500g,cat_beverages,Tea, Coffee & Snacks,Pure Forest Honey (500g),279,9,jar
+bev_makhana_100,cat_beverages,Tea, Coffee & Snacks,Roasted Makhana (100g),139,3,pack
+bev_almond_250,cat_beverages,Tea, Coffee & Snacks,California Almonds 250g,249,0,pack
+elc_usb_cable,cat_electronics,Home Electronics,Braided USB-C Cable 1.5m,199,24,pc
+elc_charger_20w,cat_electronics,Home Electronics,Fast Charger 20W USB-C,499,15,pc
+elc_powerbank_10k,cat_electronics,Home Electronics,Power Bank 10000mAh,999,7,pc
+elc_earbuds_pro,cat_electronics,Home Electronics,Wireless Earbuds,1299,5,pc
+elc_smart_plug,cat_electronics,Home Electronics,Wi-Fi Smart Plug 16A,699,6,pc
+elc_torch_led,cat_electronics,Home Electronics,Rechargeable LED Torch,349,12,pc
+elc_mosquito_bat,cat_electronics,Home Electronics,Rechargeable Mosquito Bat,329,10,pc
+elc_desk_lamp,cat_electronics,Home Electronics,LED Study Desk Lamp,599,4,pc
+elc_night_bulb,cat_electronics,Home Electronics,Auto Sensor Night Lamp,149,18,pc
+elc_weigh_scale,cat_electronics,Home Electronics,Digital Kitchen Scale,399,0,pc
+bed_sheet_king,cat_bedding,Bedding & Home Linen,Cotton Bedsheet King + 2,799,11,set
+bed_pillow_2,cat_bedding,Bedding & Home Linen,Microfiber Pillows (2),599,9,set
+bed_prot_king,cat_bedding,Bedding & Home Linen,Waterproof Mattress Cover,649,6,pc
+bed_curtain_7ft,cat_bedding,Bedding & Home Linen,Blackout Door Curtain 7ft,499,8,pc
+bed_table_cloth,cat_bedding,Bedding & Home Linen,6-Seater Table Cover,349,12,pc
+bed_apron_kit,cat_bedding,Bedding & Home Linen,Cotton Kitchen Apron,199,20,pc
+bed_cushion_5,cat_bedding,Bedding & Home Linen,Cushion Covers (Set of 5),399,14,set
+bed_blanket_sgl,cat_bedding,Bedding & Home Linen,Soft Fleece Blanket,549,3,pc
+bed_sofa_throw,cat_bedding,Bedding & Home Linen,Woven Sofa Throw,449,0,pc
+bed_napkin_6,cat_bedding,Bedding & Home Linen,Cotton Table Napkins (6),179,22,pack
+pooja_agarbatti,cat_pooja,Pooja & Festive Needs,Sandalwood Agarbatti,85,35,pack
+pooja_camphor_100,cat_pooja,Pooja & Festive Needs,Pure Bhimseni Camphor 100g,149,20,jar
+pooja_diya_oil_1l,cat_pooja,Pooja & Festive Needs,Pooja Til Oil (1L),210,18,bottle
+pooja_brass_diya,cat_pooja,Pooja & Festive Needs,Brass Akhand Diya,349,10,pc
+pooja_dhoop_cones,cat_pooja,Pooja & Festive Needs,Sambrani Dhoop Cones (30),110,25,box
+pooja_cotton_wick,cat_pooja,Pooja & Festive Needs,Long Cotton Wicks (200),45,40,pack
+pooja_kumkum_haldi,cat_pooja,Pooja & Festive Needs,Kumkum & Haldi Combo,79,30,set
+pooja_bell_brass,cat_pooja,Pooja & Festive Needs,Brass Pooja Bell,279,7,pc
+pooja_gangajal,cat_pooja,Pooja & Festive Needs,Pure Gangajal (500ml),99,22,bottle
+pooja_toran_door,cat_pooja,Pooja & Festive Needs,Marigold Door Toran,249,0,pc
