@@ -246,6 +246,40 @@ async function runTests() {
     assert.ok(cartOut.payload.interactive.body.text.includes("₹2,147"));
     console.log("PASS: Multi-item cart grand total = ₹2,147");
 
+    // 7b. Test Edit Cart -> Remove 1 item, then re-add it so checkout stays identical
+    const editCartOut = await botLogic.handleIncomingMessage({
+      from: phone,
+      profileName: "Anita",
+      message: {
+        type: "interactive",
+        interactive: { type: "button_reply", button_reply: { id: "btn_edit_cart", title: "Edit / Remove" } },
+      },
+    });
+    assert.strictEqual(editCartOut.payload.interactive.type, "list");
+    assert.ok(
+      editCartOut.payload.interactive.action.sections[0].rows.some((r) => r.id === "rm_item:cln_detergent_2l")
+    );
+
+    const afterRemove = await botLogic.handleIncomingMessage({
+      from: phone,
+      profileName: "Anita",
+      message: {
+        type: "interactive",
+        interactive: { type: "list_reply", list_reply: { id: "rm_item:cln_detergent_2l", title: "Remove Detergent" } },
+      },
+    });
+    assert.ok(afterRemove.payload.interactive.body.text.includes("₹1,798"));
+    console.log("PASS: Removed 1 item from cart (₹2,147 -> ₹1,798)");
+
+    await botLogic.handleIncomingMessage({
+      from: phone,
+      profileName: "Anita",
+      message: {
+        type: "interactive",
+        interactive: { type: "button_reply", button_reply: { id: "qty:cln_detergent_2l:1", title: "Add Qty: 1" } },
+      },
+    });
+
     // 8. Full checkout via POST /webhook -> deducts stock & persists Order
     const postWebhook = async (payload) => {
       const res = await fetch(`${baseUrl}/webhook`, {
