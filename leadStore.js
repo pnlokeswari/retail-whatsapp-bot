@@ -205,7 +205,7 @@ function formatIstTimestamp(date = new Date()) {
   }) + " IST";
 }
 
-async function updateOrderStatus(orderId, status) {
+async function updateOrderStatus(orderId, status, deliveredBy = "") {
   ensureFiles();
   const deliveredAt = status === "DELIVERED" ? formatIstTimestamp() : "";
   const orders = JSON.parse(fs.readFileSync(ORDERS_JSON_PATH, "utf8"));
@@ -213,6 +213,7 @@ async function updateOrderStatus(orderId, status) {
   if (target) {
     target.status = status;
     if (deliveredAt) target.deliveredAt = deliveredAt;
+    if (deliveredBy) target.deliveredBy = deliveredBy;
     fs.writeFileSync(ORDERS_JSON_PATH, JSON.stringify(orders, null, 2), "utf8");
   }
 
@@ -221,6 +222,7 @@ async function updateOrderStatus(orderId, status) {
     if (cachedTarget) {
       cachedTarget.status = status;
       if (deliveredAt) cachedTarget.deliveredAt = deliveredAt;
+      if (deliveredBy) cachedTarget.deliveredBy = deliveredBy;
       cachedOrdersAt = Date.now();
     }
   }
@@ -230,9 +232,10 @@ async function updateOrderStatus(orderId, status) {
     orderId,
     status,
     deliveredAt,
+    deliveredBy,
     timestamp: new Date().toISOString(),
   });
-  return target || { orderId, status, deliveredAt };
+  return target || { orderId, status, deliveredAt, deliveredBy };
 }
 
 async function findCustomerProfile(phone) {
