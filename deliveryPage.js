@@ -37,7 +37,7 @@ function renderPinPrompt(errorMsg = "") {
 </html>`;
 }
 
-function renderDeliveryDashboard(orders, pin) {
+function renderDeliveryDashboard(orders, pin, personName = "") {
   const active = orders.filter((o) => o.status !== "DELIVERED");
 
   const renderCard = (o) => {
@@ -93,7 +93,10 @@ function renderDeliveryDashboard(orders, pin) {
 </head>
 <body>
   <div class="header">
-    <h1>🚚 Active Deliveries (<span id="active-count">${active.length}</span>)</h1>
+    <div>
+      <h1>🚚 Active Deliveries (<span id="active-count">${active.length}</span>)</h1>
+      ${personName ? `<div style="font-size:12px;color:#4b5563;margin-top:2px;">Staff: <b>${escapeHtml(personName)}</b> (Code: ${escapeHtml(pin)})</div>` : ""}
+    </div>
     <button class="refresh" onclick="this.textContent='Loading...'; this.disabled=true; window.location.replace('/delivery?pin=' + encodeURIComponent(PIN) + '&refresh=1&t=' + Date.now())">↻ Refresh</button>
   </div>
   <div class="container" id="orders-container">
