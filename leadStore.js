@@ -235,12 +235,40 @@ async function updateOrderStatus(orderId, status) {
   return target || { orderId, status, deliveredAt };
 }
 
+async function findCustomerProfile(phone) {
+  const clean = String(phone || "").replace(/[^\d]/g, "");
+  if (!clean) return null;
+
+  const orders = await getLiveOrders();
+  const match = orders.find((o) => String(o.phone || "").replace(/[^\d]/g, "") === clean && o.customerName);
+  if (match) {
+    return {
+      customerName: String(match.customerName).trim(),
+      lastDeliveryNote: String(match.deliveryNote || "").trim(),
+      isReturning: true,
+    };
+  }
+
+  const leads = getLeads();
+  for (let i = leads.length - 1; i >= 0; i--) {
+    if (String(leads[i].phone || "").replace(/[^\d]/g, "") === clean && leads[i].customerName) {
+      return {
+        customerName: String(leads[i].customerName).trim(),
+        lastDeliveryNote: "",
+        isReturning: true,
+      };
+    }
+  }
+  return null;
+}
+
 module.exports = {
   saveLead,
   saveOrder,
   getLeads,
   getOrders,
   getLiveOrders,
+  findCustomerProfile,
   markOrderPaid,
   updateOrderStatus,
 };
