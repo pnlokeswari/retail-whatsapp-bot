@@ -90,6 +90,7 @@ app.get("/delivery", async (req, res) => {
   }
 
   const orders = await leadStore.getLiveOrders();
+  res.set("Cache-Control", "no-store");
   res.status(200).send(deliveryPage.renderDeliveryDashboard(orders, providedPin));
 });
 
