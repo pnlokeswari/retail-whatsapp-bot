@@ -372,7 +372,47 @@ async function runTests() {
     assert.ok(delivOrder.deliveredAt && delivOrder.deliveredAt.includes("IST"));
     console.log("PASS: Delivery portal PIN auth, instant UI & DELIVERED time captured:", delivOrder.deliveredAt);
 
-    console.log("\nAll catalog, qty, availability, price, cart, checkout, Razorpay & delivery tests passed!");
+    // 11. Test Returning Customer Recognition ("Welcome back, Anita Rao!") & 1-tap Same Address checkout
+    const repeatGreet = await botLogic.handleIncomingMessage({
+      from: phone,
+      profileName: "Anita",
+      message: { type: "text", text: { body: "Hi" } },
+    });
+    assert.ok(repeatGreet.payload.interactive.body.text.includes("Welcome back to *HomeNeeds Retail Store*, *Anita Rao*"));
+
+    await botLogic.handleIncomingMessage({
+      from: phone,
+      profileName: "Anita",
+      message: {
+        type: "interactive",
+        interactive: { type: "button_reply", button_reply: { id: "qty:cln_detergent_2l:1", title: "Add Qty: 1" } },
+      },
+    });
+
+    const repeatCheckout = await botLogic.handleIncomingMessage({
+      from: phone,
+      profileName: "Anita",
+      message: {
+        type: "interactive",
+        interactive: { type: "button_reply", button_reply: { id: "btn_checkout", title: "Place Order" } },
+      },
+    });
+    assert.ok(repeatCheckout.payload.interactive.body.text.includes("Almost done, *Anita Rao*"));
+    assert.strictEqual(repeatCheckout.payload.interactive.action.buttons[0].reply.id, "deliv_same");
+
+    const repeatConfirm = await botLogic.handleIncomingMessage({
+      from: phone,
+      profileName: "Anita",
+      message: {
+        type: "interactive",
+        interactive: { type: "button_reply", button_reply: { id: "deliv_same", title: "Same Address" } },
+      },
+    });
+    assert.ok(repeatConfirm.payload.interactive.body.text.includes("Order Confirmed!"));
+    assert.ok(repeatConfirm.payload.interactive.body.text.includes("Flat 302, Green Park"));
+    console.log("PASS: Returning customer recognized by phone & completed 1-tap repeat checkout");
+
+    console.log("\nAll catalog, qty, availability, price, cart, checkout, Razorpay, delivery & returning customer tests passed!");
   } finally {
     server.close();
     // Restore original catalog.json and remove test artifacts
