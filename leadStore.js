@@ -193,12 +193,26 @@ async function getLiveOrders(forceRefresh = false) {
   return cachedOrders || local;
 }
 
+function formatIstTimestamp(date = new Date()) {
+  return date.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }) + " IST";
+}
+
 async function updateOrderStatus(orderId, status) {
   ensureFiles();
+  const deliveredAt = status === "DELIVERED" ? formatIstTimestamp() : "";
   const orders = JSON.parse(fs.readFileSync(ORDERS_JSON_PATH, "utf8"));
   const target = orders.find((o) => o.orderId === orderId);
   if (target) {
     target.status = status;
+    if (deliveredAt) target.deliveredAt = deliveredAt;
     fs.writeFileSync(ORDERS_JSON_PATH, JSON.stringify(orders, null, 2), "utf8");
   }
 
@@ -206,6 +220,7 @@ async function updateOrderStatus(orderId, status) {
     const cachedTarget = cachedOrders.find((o) => o.orderId === orderId);
     if (cachedTarget) {
       cachedTarget.status = status;
+      if (deliveredAt) cachedTarget.deliveredAt = deliveredAt;
       cachedOrdersAt = Date.now();
     }
   }
@@ -214,9 +229,10 @@ async function updateOrderStatus(orderId, status) {
     type: "status_update",
     orderId,
     status,
+    deliveredAt,
     timestamp: new Date().toISOString(),
   });
-  return target || { orderId, status };
+  return target || { orderId, status, deliveredAt };
 }
 
 module.exports = {
