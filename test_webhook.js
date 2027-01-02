@@ -341,8 +341,8 @@ async function runTests() {
     assert.strictEqual(paidOrder.status, "PAID");
     console.log("PASS: Razorpay webhook verified signature and marked order PAID");
 
-    // 10. Test Delivery Boy Portal (/delivery & /delivery/update)
-    process.env.DELIVERY_PIN = "4321";
+    // 10. Test Delivery Boy Portal (/delivery & /delivery/update with per-person codes)
+    process.env.DELIVERY_PERSONS = "1111:Raju,2222:Suresh";
     const delLogin = await fetch(`${baseUrl}/delivery`);
     assert.strictEqual(delLogin.status, 200);
     assert.ok((await delLogin.text()).includes("Store Delivery Portal"));
@@ -350,9 +350,11 @@ async function runTests() {
     const delBadPin = await fetch(`${baseUrl}/delivery?pin=0000`);
     assert.strictEqual(delBadPin.status, 401);
 
-    const delDash = await fetch(`${baseUrl}/delivery?pin=4321`);
+    const delDash = await fetch(`${baseUrl}/delivery?pin=1111`);
     assert.strictEqual(delDash.status, 200);
-    assert.ok((await delDash.text()).includes(order.orderId));
+    const dashHtml = await delDash.text();
+    assert.ok(dashHtml.includes(order.orderId));
+    assert.ok(dashHtml.includes("Raju"));
 
     const badUpdate = await fetch(`${baseUrl}/delivery/update`, {
       method: "POST",
@@ -364,14 +366,15 @@ async function runTests() {
     const okUpdate = await fetch(`${baseUrl}/delivery/update`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pin: "4321", orderId: order.orderId, phone, status: "DELIVERED" }),
+      body: JSON.stringify({ pin: "1111", orderId: order.orderId, phone, status: "DELIVERED" }),
     });
     assert.strictEqual(okUpdate.status, 200);
     const delivOrders = await (await fetch(`${baseUrl}/orders`)).json();
     const delivOrder = delivOrders.orders.find((o) => o.orderId === order.orderId);
     assert.strictEqual(delivOrder.status, "DELIVERED");
+    assert.strictEqual(delivOrder.deliveredBy, "Raju (1111)");
     assert.ok(delivOrder.deliveredAt && delivOrder.deliveredAt.includes("IST"));
-    console.log("PASS: Delivery portal PIN auth, instant UI & DELIVERED time captured:", delivOrder.deliveredAt);
+    console.log("PASS: Delivery portal per-person code (Raju 1111) & DELIVERED time captured:", delivOrder.deliveredAt);
 
     // 11. Test Returning Customer Recognition ("Welcome back, Anita Rao!") & 1-tap Same Address checkout
     const repeatGreet = await botLogic.handleIncomingMessage({
