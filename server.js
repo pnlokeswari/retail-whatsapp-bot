@@ -89,7 +89,8 @@ app.get("/delivery", async (req, res) => {
     return res.status(401).send(deliveryPage.renderPinPrompt("Incorrect PIN. Please try again."));
   }
 
-  const orders = await leadStore.getLiveOrders();
+  const forceRefresh = req.query.refresh === "1";
+  const orders = await leadStore.getLiveOrders(forceRefresh);
   res.set("Cache-Control", "no-store");
   res.status(200).send(deliveryPage.renderDeliveryDashboard(orders, providedPin));
 });
