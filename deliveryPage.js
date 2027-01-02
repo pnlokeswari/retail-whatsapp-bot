@@ -114,15 +114,22 @@ function renderDeliveryDashboard(orders, pin) {
         if (!res.ok) throw new Error("Failed");
 
         if (status === "DELIVERED") {
+          const badge = document.getElementById("badge-" + orderId);
+          if (badge) {
+            badge.textContent = "DELIVERED";
+            badge.style.background = "#059669";
+          }
+          btn.textContent = "✓ Delivered";
+          btn.style.background = "#4b5563";
+          btn.disabled = true;
           const card = document.getElementById("card-" + orderId);
-          if (card) card.remove();
+          if (card) {
+            const dispatchBtn = card.querySelector(".dispatch");
+            if (dispatchBtn) dispatchBtn.disabled = true;
+          }
           const countEl = document.getElementById("active-count");
           const nextCount = Math.max(0, Number(countEl.textContent || 0) - 1);
           countEl.textContent = String(nextCount);
-          if (nextCount === 0) {
-            document.getElementById("orders-container").innerHTML =
-              '<div class="empty">All caught up! No pending deliveries.</div>';
-          }
         } else {
           const badge = document.getElementById("badge-" + orderId);
           if (badge) {
