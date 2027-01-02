@@ -70,12 +70,19 @@ function addItemToCart(session, item, qtyToAdd) {
 }
 
 async function sendMainMenu(to, profileName, catalog, session) {
-  const greetingName = profileName ? ` ${profileName}` : "";
+  const saved = await leadStore.findCustomerProfile(to);
+  const displayName = saved?.customerName || profileName || "";
+  const welcomeLine = saved?.customerName
+    ? `Welcome back to *${catalog.storeName}*, *${saved.customerName}*! 👋`
+    : displayName
+      ? `Welcome to *${catalog.storeName}*, *${displayName}*! 👋`
+      : `Welcome to *${catalog.storeName}*! 👋`;
+
   const cartCount = getCartCount(session);
   const cartLabel = cartCount > 0 ? `🛒 Cart (${cartCount})` : "🛒 My Cart";
 
   const body =
-    `Welcome to *${catalog.storeName}*${greetingName}! 👋\n` +
+    `${welcomeLine}\n` +
     `${catalog.tagline}\n\n` +
     `Tap a button below or *type a product name* (e.g. "kettle" or "detergent") to check live price & stock:`;
 
@@ -232,6 +239,99 @@ async function sendEditCartList(to, session, catalog) {
     "✏️ Edit Cart",
     "Tap an item to remove it"
   );
+}
+
+async function completeCheckout({ from, profileName, customerName, deliveryNote, session, catalog, currency }) {
+  const stockResult = await catalogStore.reserveAndDeductStock(session.cart);
+  if (!stockResult.ok) {
+    resetFlowKeepCart(session);
+    return wa.sendButtons(
+      from,
+      `⚠️ *Could not place order due to stock update:*\n• ${stockResult.errors.join("\n• ")}\n\nPlease review your cart:`,
+      [
+        { id: "btn_edit_cart", title: "✏️ Edit / Remove" },
+        { id: "btn_products", title: "🛍️ Browse Catalog" },
+      ]
+    );
+  }
+
+  const totalAmount = getCartTotal(session);
+  const order = await leadStore.saveOrder({
+    phone: from,
+    profileName,
+    customerName,
+    deliveryNote,
+    items: session.cart,
+    totalAmount,
+  });
+
+  session.cart = [];
+  resetFlowKeepCart(session);
+
+  const ownerNumber = process.env.OWNER_ALERT_NUMBER;
+  if (ownerNumber && ownerNumber !== from) {
+    try {
+      await wa.sendText(
+        ownerNumber,
+        `🔔 *New Order ${order.orderId}!*\nCustomer: ${order.customerName} (+${order.phone})\nItems: ${order.itemsSummary}\nTotal: ${catalogStore.formatPrice(order.totalAmount, currency)}\nDelivery: ${order.deliveryNote}`
+      );
+    } catch (err) {
+      console.warn("[Owner Alert Skipped]", err.message);
+    }
+  }
+
+  const itemLines = order.items
+    .map(
+      (i) =>
+        `• ${i.name} × ${i.qty} = ${catalogStore.formatPrice(i.price * i.qty, currency)}`
+    )
+    .join("\n");
+
+  const upiId = process.env.STORE_UPI_ID || catalog.upiId || "";
+  let paymentSection = "";
+
+  if (razorpay.isConfigured()) {
+    try {
+      const link = await razorpay.createPaymentLink({
+        orderId: order.orderId,
+        amountInr: order.totalAmount,
+        customerName: order.customerName,
+        phone: order.phone,
+      });
+      if (link?.shortUrl) {
+        paymentSection =
+          `\n\n💳 *Pay Online (UPI / Card / Netbanking):*\n` +
+          `👉 ${link.shortUrl}\n` +
+          `_(Instant confirmation! Or pay Cash on Delivery)_`;
+      }
+    } catch (err) {
+      console.warn("[Razorpay Link Fallback to UPI]", err.message);
+    }
+  }
+
+  if (!paymentSection && upiId) {
+    paymentSection =
+      `\n\n💳 *Pay via UPI (₹0 Fee):*\n` +
+      `• *UPI ID:* \`${upiId}\`\n` +
+      `• *Amount:* ${catalogStore.formatPrice(order.totalAmount, currency)}\n` +
+      `• *Note:* ${order.orderId}\n` +
+      `_(Open PhonePe / GPay / Paytm → Pay to UPI ID above, or pay Cash on Delivery. Reply with screenshot after paying!)_`;
+  }
+
+  const confirmMsg =
+    `✅ *Order Confirmed! (${order.orderId})*\n\n` +
+    `${itemLines}\n` +
+    `━━━━━━━━━━━━━━\n` +
+    `💵 *Total: ${catalogStore.formatPrice(order.totalAmount, currency)}*\n` +
+    `👤 *Name:* ${order.customerName}\n` +
+    `📍 *Delivery:* ${order.deliveryNote}` +
+    `${paymentSection}\n\n` +
+    `Our store team will confirm dispatch shortly! Support: ${catalog.supportPhone}`;
+
+  return wa.sendButtons(from, confirmMsg, [
+    { id: "btn_products", title: "🛍️ Browse Catalog" },
+    { id: "btn_store_info", title: "🕒 Store Info" },
+  ]);
 }
 
 async function handleIncomingMessage({ from, profileName, message }) {
@@ -436,11 +536,65 @@ async function handleIncomingMessage({ from, profileName, message }) {
     if (session.cart.length === 0) {
       return sendCartSummary(from, session, catalog);
     }
+    const saved = await leadStore.findCustomerProfile(from);
+    if (saved?.customerName) {
+      session.data = {
+        customerName: saved.customerName,
+        savedAddress: saved.lastDeliveryNote || "",
+      };
+      if (saved.lastDeliveryNote && saved.lastDeliveryNote.toLowerCase() !== "store pickup") {
+        session.step = "CHECKOUT_DELIVERY_CHOICE";
+        return wa.sendButtons(
+          from,
+          `Almost done, *${saved.customerName}*! 📦\n\nWhere should we deliver this order?\n*Saved Address:* _${saved.lastDeliveryNote}_`,
+          [
+            { id: "deliv_same", title: "📍 Same Address" },
+            { id: "deliv_pickup", title: "🏪 Store Pickup" },
+            { id: "deliv_new", title: "✏️ New Address" },
+          ]
+        );
+      }
+      session.step = "CHECKOUT_DELIVERY";
+      return wa.sendText(
+        from,
+        `Great, *${saved.customerName}*! 👍\n\nEnter your *Delivery Address* (or type *Store Pickup*):`
+      );
+    }
+
     session.step = "CHECKOUT_NAME";
     return wa.sendText(
       from,
       "Great! Let's confirm your order. 📝\n\n*Step 1 of 2:* What is your *full name*?\n_(Reply 'cancel' to keep shopping)_"
     );
+  }
+
+  if (actionId === "deliv_same" && session.data?.customerName && session.data?.savedAddress) {
+    return completeCheckout({
+      from,
+      profileName,
+      customerName: session.data.customerName,
+      deliveryNote: session.data.savedAddress,
+      session,
+      catalog,
+      currency,
+    });
+  }
+
+  if (actionId === "deliv_pickup" && session.data?.customerName) {
+    return completeCheckout({
+      from,
+      profileName,
+      customerName: session.data.customerName,
+      deliveryNote: "Store Pickup",
+      session,
+      catalog,
+      currency,
+    });
+  }
+
+  if (actionId === "deliv_new" && session.data?.customerName) {
+    session.step = "CHECKOUT_DELIVERY";
+    return wa.sendText(from, "Please type your new *Delivery Address*:");
   }
 
   if (session.step === "CHECKOUT_NAME") {
@@ -455,105 +609,19 @@ async function handleIncomingMessage({ from, profileName, message }) {
     );
   }
 
-  if (session.step === "CHECKOUT_DELIVERY") {
+  if (session.step === "CHECKOUT_DELIVERY" || session.step === "CHECKOUT_DELIVERY_CHOICE") {
     if (text.length < 2) {
       return wa.sendText(from, "Please enter a delivery address or type *Store Pickup*:");
     }
-
-    // Re-validate & deduct stock atomically before confirming order
-    const stockResult = await catalogStore.reserveAndDeductStock(session.cart);
-    if (!stockResult.ok) {
-      resetFlowKeepCart(session);
-      return wa.sendButtons(
-        from,
-        `⚠️ *Could not place order due to stock update:*\n• ${stockResult.errors.join("\n• ")}\n\nPlease review your cart:`,
-        [
-          { id: "btn_clear_cart", title: "🗑️ Clear Cart" },
-          { id: "btn_products", title: "🛍️ Browse Catalog" },
-        ]
-      );
-    }
-
-    const totalAmount = getCartTotal(session);
-    const order = await leadStore.saveOrder({
-      phone: from,
+    return completeCheckout({
+      from,
       profileName,
       customerName: session.data.customerName,
       deliveryNote: text,
-      items: session.cart,
-      totalAmount,
+      session,
+      catalog,
+      currency,
     });
-
-    // Clear cart & flow after successful order
-    session.cart = [];
-    resetFlowKeepCart(session);
-
-    // Optional WhatsApp ping to store owner
-    const ownerNumber = process.env.OWNER_ALERT_NUMBER;
-    if (ownerNumber && ownerNumber !== from) {
-      try {
-        await wa.sendText(
-          ownerNumber,
-          `🔔 *New Order ${order.orderId}!*\nCustomer: ${order.customerName} (+${order.phone})\nItems: ${order.itemsSummary}\nTotal: ${catalogStore.formatPrice(order.totalAmount, currency)}\nDelivery: ${order.deliveryNote}`
-        );
-      } catch (err) {
-        console.warn("[Owner Alert Skipped]", err.message);
-      }
-    }
-
-    const itemLines = order.items
-      .map(
-        (i) =>
-          `• ${i.name} × ${i.qty} = ${catalogStore.formatPrice(i.price * i.qty, currency)}`
-      )
-      .join("\n");
-
-    const upiId = process.env.STORE_UPI_ID || catalog.upiId || "";
-    let paymentSection = "";
-
-    // Prefer Razorpay Payment Link if configured; fall back to copyable UPI ID
-    if (razorpay.isConfigured()) {
-      try {
-        const link = await razorpay.createPaymentLink({
-          orderId: order.orderId,
-          amountInr: order.totalAmount,
-          customerName: order.customerName,
-          phone: order.phone,
-        });
-        if (link?.shortUrl) {
-          paymentSection =
-            `\n\n💳 *Pay Online (UPI / Card / Netbanking):*\n` +
-            `👉 ${link.shortUrl}\n` +
-            `_(Instant confirmation! Or pay Cash on Delivery)_`;
-        }
-      } catch (err) {
-        console.warn("[Razorpay Link Fallback to UPI]", err.message);
-      }
-    }
-
-    if (!paymentSection && upiId) {
-      paymentSection =
-        `\n\n💳 *Pay via UPI (₹0 Fee):*\n` +
-        `• *UPI ID:* \`${upiId}\`\n` +
-        `• *Amount:* ${catalogStore.formatPrice(order.totalAmount, currency)}\n` +
-        `• *Note:* ${order.orderId}\n` +
-        `_(Open PhonePe / GPay / Paytm → Pay to UPI ID above, or pay Cash on Delivery. Reply with screenshot after paying!)_`;
-    }
-
-    const confirmMsg =
-      `✅ *Order Confirmed! (${order.orderId})*\n\n` +
-      `${itemLines}\n` +
-      `━━━━━━━━━━━━━━\n` +
-      `💵 *Total: ${catalogStore.formatPrice(order.totalAmount, currency)}*\n` +
-      `👤 *Name:* ${order.customerName}\n` +
-      `📍 *Delivery:* ${order.deliveryNote}` +
-      `${paymentSection}\n\n` +
-      `Our store team will confirm dispatch shortly! Support: ${catalog.supportPhone}`;
-
-    return wa.sendButtons(from, confirmMsg, [
-      { id: "btn_products", title: "🛍️ Browse Catalog" },
-      { id: "btn_store_info", title: "🕒 Store Info" },
-    ]);
   }
 
   // 1-tap Restock Alert signup (restock:<itemId>)
