@@ -89,16 +89,17 @@ function searchItems(catalog, query) {
 }
 
 /**
- * Validates stock and deducts ordered quantities locally.
+ * Validates stock against the live catalog (Google Sheets if configured, else local)
+ * and deducts ordered quantities locally.
  * Returns { ok: boolean, errors: string[], updatedCatalog }
  */
-function reserveAndDeductStock(cartItems) {
-  const catalog = loadLocalCatalog();
+async function reserveAndDeductStock(cartItems) {
+  const liveCatalog = await getCatalog();
   const errors = [];
 
-  // Re-validate every item before mutating
+  // Re-validate every item against live stock before confirming
   for (const cartItem of cartItems) {
-    const match = findItemById(catalog, cartItem.id);
+    const match = findItemById(liveCatalog, cartItem.id);
     if (!match) {
       errors.push(`${cartItem.name} is no longer available.`);
       continue;
@@ -114,14 +115,21 @@ function reserveAndDeductStock(cartItems) {
     return { ok: false, errors };
   }
 
-  // Deduct stock
+  // Deduct stock in local catalog.json if present (Google Sheets deducts via doPost)
+  const local = loadLocalCatalog();
+  let changed = false;
   for (const cartItem of cartItems) {
-    const match = findItemById(catalog, cartItem.id);
-    match.item.qty = Math.max(0, Number(match.item.qty) - Number(cartItem.qty));
+    const localMatch = findItemById(local, cartItem.id);
+    if (localMatch) {
+      localMatch.item.qty = Math.max(0, Number(localMatch.item.qty) - Number(cartItem.qty));
+      changed = true;
+    }
   }
 
-  saveLocalCatalog(catalog);
-  return { ok: true, errors: [], updatedCatalog: catalog };
+  if (changed) {
+    saveLocalCatalog(local);
+  }
+  return { ok: true, errors: [], updatedCatalog: liveCatalog };
 }
 
 module.exports = {
