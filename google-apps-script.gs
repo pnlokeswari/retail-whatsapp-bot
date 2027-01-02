@@ -25,11 +25,36 @@ function onOpen() {
 function doGet(e) {
   try {
     var action = (e && e.parameter && e.parameter.action) || "catalog";
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (action === "orders") {
+      var ordersSheet = ss.getSheetByName("Orders");
+      if (!ordersSheet) {
+        return jsonResponse({ orders: [] });
+      }
+      var oRows = ordersSheet.getDataRange().getValues();
+      var orders = [];
+      for (var j = 1; j < oRows.length; j++) {
+        var or = oRows[j];
+        if (!or[0]) continue;
+        orders.push({
+          orderId: String(or[0]).trim(),
+          timestamp: String(or[1] || ""),
+          phone: String(or[2] || "").trim(),
+          customerName: String(or[3] || "").trim(),
+          deliveryNote: String(or[4] || "").trim(),
+          itemsSummary: String(or[5] || "").trim(),
+          totalAmount: Number(or[6]) || 0,
+          status: String(or[7] || "NEW").trim(),
+        });
+      }
+      return jsonResponse({ orders: orders.reverse() });
+    }
+
     if (action !== "catalog") {
       return jsonResponse({ status: "ok" });
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName("Products");
     if (!sheet) {
       return jsonResponse({ items: [] });
@@ -134,7 +159,7 @@ function doPost(e) {
     var data = JSON.parse(e.postData.contents);
     var storeEmail = STORE_EMAIL || Session.getEffectiveUser().getEmail();
 
-    if (data.type === "payment_update") {
+    if (data.type === "payment_update" || data.type === "status_update") {
       var ordersSheet = ss.getSheetByName("Orders");
       if (ordersSheet && data.orderId) {
         var orderRows = ordersSheet.getDataRange().getValues();
@@ -145,7 +170,7 @@ function doPost(e) {
           }
         }
       }
-      return jsonResponse({ status: "payment_updated", orderId: data.orderId });
+      return jsonResponse({ status: "status_updated", orderId: data.orderId });
     }
 
     if (data.type === "order") {
