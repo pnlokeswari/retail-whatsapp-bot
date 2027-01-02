@@ -163,12 +163,13 @@ function doPost(e) {
       var ordersSheet = ss.getSheetByName("Orders");
       if (ordersSheet && data.orderId) {
         var orderRows = ordersSheet.getDataRange().getValues();
-        for (var r = 1; r < orderRows.length; r++) {
+        for (var r = orderRows.length - 1; r >= 1; r--) {
           if (String(orderRows[r][0]).trim() === String(data.orderId).trim()) {
             ordersSheet.getRange(r + 1, 8).setValue(data.status || "PAID");
             break;
           }
         }
+        SpreadsheetApp.flush();
       }
       return jsonResponse({ status: "status_updated", orderId: data.orderId });
     }
