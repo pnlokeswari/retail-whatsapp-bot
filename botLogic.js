@@ -203,8 +203,35 @@ async function sendCartSummary(to, session, catalog) {
   return wa.sendButtons(to, msg, [
     { id: "btn_checkout", title: "✅ Place Order" },
     { id: "btn_products", title: "➕ Add More Items" },
-    { id: "btn_clear_cart", title: "🗑️ Clear Cart" },
+    { id: "btn_edit_cart", title: "✏️ Edit / Remove" },
   ]);
+}
+
+async function sendEditCartList(to, session, catalog) {
+  if (session.cart.length === 0) {
+    return sendCartSummary(to, session, catalog);
+  }
+  const c = catalog.currency || "₹";
+  const rows = session.cart.slice(0, 9).map((item) => ({
+    id: `rm_item:${item.id}`,
+    title: `❌ ${item.name}`.slice(0, 24),
+    description: `Remove ${item.qty} ${item.unit}(s) (${catalogStore.formatPrice(item.price * item.qty, c)})`.slice(0, 72),
+  }));
+
+  rows.push({
+    id: "btn_clear_cart",
+    title: "🗑️ Clear Entire Cart",
+    description: "Remove all items from your cart",
+  });
+
+  return wa.sendList(
+    to,
+    "Select an item below to remove it from your cart (or clear all):",
+    "Remove Items",
+    [{ title: "Your Cart Items", rows }],
+    "✏️ Edit Cart",
+    "Tap an item to remove it"
+  );
 }
 
 async function handleIncomingMessage({ from, profileName, message }) {
@@ -255,6 +282,22 @@ async function handleIncomingMessage({ from, profileName, message }) {
 
   if (actionId === "btn_cart") {
     resetFlowKeepCart(session);
+    return sendCartSummary(from, session, catalog);
+  }
+
+  if (actionId === "btn_edit_cart") {
+    resetFlowKeepCart(session);
+    return sendEditCartList(from, session, catalog);
+  }
+
+  if (actionId.startsWith("rm_item:")) {
+    const itemId = actionId.slice(8);
+    const removed = session.cart.find((c) => c.id === itemId);
+    session.cart = session.cart.filter((c) => c.id !== itemId);
+    resetFlowKeepCart(session);
+    if (removed) {
+      await wa.sendText(from, `🗑️ Removed *${removed.name}* from your cart.`);
+    }
     return sendCartSummary(from, session, catalog);
   }
 
