@@ -367,8 +367,10 @@ async function runTests() {
     });
     assert.strictEqual(okUpdate.status, 200);
     const delivOrders = await (await fetch(`${baseUrl}/orders`)).json();
-    assert.strictEqual(delivOrders.orders.find((o) => o.orderId === order.orderId).status, "DELIVERED");
-    console.log("PASS: Delivery portal PIN auth & DELIVERED status update");
+    const delivOrder = delivOrders.orders.find((o) => o.orderId === order.orderId);
+    assert.strictEqual(delivOrder.status, "DELIVERED");
+    assert.ok(delivOrder.deliveredAt && delivOrder.deliveredAt.includes("IST"));
+    console.log("PASS: Delivery portal PIN auth, instant UI & DELIVERED time captured:", delivOrder.deliveredAt);
 
     console.log("\nAll catalog, qty, availability, price, cart, checkout, Razorpay & delivery tests passed!");
   } finally {
