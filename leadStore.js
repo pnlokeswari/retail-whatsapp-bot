@@ -164,10 +164,49 @@ async function markOrderPaid(orderId, paymentId = "") {
   return target || { orderId, status: "PAID", paymentId };
 }
 
+async function getLiveOrders() {
+  const local = getOrders().slice().reverse();
+  const sheetsUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
+  if (!sheetsUrl || !sheetsUrl.startsWith("https://")) {
+    return local;
+  }
+  try {
+    const res = await fetch(`${sheetsUrl}?action=orders`, { method: "GET" });
+    if (!res.ok) return local;
+    const data = await res.json();
+    if (Array.isArray(data?.orders)) {
+      return data.orders;
+    }
+  } catch (err) {
+    console.warn("[Live Orders Fallback]", err.message);
+  }
+  return local;
+}
+
+async function updateOrderStatus(orderId, status) {
+  ensureFiles();
+  const orders = JSON.parse(fs.readFileSync(ORDERS_JSON_PATH, "utf8"));
+  const target = orders.find((o) => o.orderId === orderId);
+  if (target) {
+    target.status = status;
+    fs.writeFileSync(ORDERS_JSON_PATH, JSON.stringify(orders, null, 2), "utf8");
+  }
+
+  await syncToGoogleSheets({
+    type: "status_update",
+    orderId,
+    status,
+    timestamp: new Date().toISOString(),
+  });
+  return target || { orderId, status };
+}
+
 module.exports = {
   saveLead,
   saveOrder,
   getLeads,
   getOrders,
+  getLiveOrders,
   markOrderPaid,
+  updateOrderStatus,
 };
