@@ -91,7 +91,9 @@ async function saveOrder(order) {
   ensureFiles();
 
   const orders = JSON.parse(fs.readFileSync(ORDERS_JSON_PATH, "utf8"));
-  const orderId = order.orderId || `ORD-${1001 + orders.length}`;
+  const dateTag = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  const orderId = order.orderId || `ORD-${dateTag}-${rand}`;
 
   const itemsSummary = (order.items || [])
     .map((i) => `${i.name} x${i.qty} (₹${i.price * i.qty})`)
