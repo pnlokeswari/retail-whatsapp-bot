@@ -124,8 +124,9 @@ async function runTests() {
     console.log("PASS: Product list shows live price & availability");
 
     // 5. Out-of-stock item offers 1-tap Notify Restock & saves WAITING lead
+    const restockPhone = "919999966666";
     const oosOut = await botLogic.handleIncomingMessage({
-      from: phone,
+      from: restockPhone,
       profileName: "Anita",
       message: {
         type: "interactive",
@@ -136,7 +137,7 @@ async function runTests() {
     assert.strictEqual(oosOut.payload.interactive.action.buttons[1].reply.id, "restock:cln_microfiber_4");
 
     const restockSignup = await botLogic.handleIncomingMessage({
-      from: phone,
+      from: restockPhone,
       profileName: "Anita",
       message: {
         type: "interactive",
