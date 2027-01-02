@@ -164,7 +164,15 @@ async function markOrderPaid(orderId, paymentId = "") {
   return target || { orderId, status: "PAID", paymentId };
 }
 
-async function getLiveOrders() {
+let cachedOrders = null;
+let cachedOrdersAt = 0;
+const ORDERS_CACHE_TTL_MS = 10 * 1000;
+
+async function getLiveOrders(forceRefresh = false) {
+  if (!forceRefresh && cachedOrders && Date.now() - cachedOrdersAt < ORDERS_CACHE_TTL_MS) {
+    return cachedOrders;
+  }
+
   const local = getOrders().slice().reverse();
   const sheetsUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
   if (!sheetsUrl || !sheetsUrl.startsWith("https://")) {
@@ -172,15 +180,17 @@ async function getLiveOrders() {
   }
   try {
     const res = await fetch(`${sheetsUrl}?action=orders`, { method: "GET" });
-    if (!res.ok) return local;
+    if (!res.ok) return cachedOrders || local;
     const data = await res.json();
     if (Array.isArray(data?.orders)) {
+      cachedOrders = data.orders;
+      cachedOrdersAt = Date.now();
       return data.orders;
     }
   } catch (err) {
     console.warn("[Live Orders Fallback]", err.message);
   }
-  return local;
+  return cachedOrders || local;
 }
 
 async function updateOrderStatus(orderId, status) {
@@ -190,6 +200,14 @@ async function updateOrderStatus(orderId, status) {
   if (target) {
     target.status = status;
     fs.writeFileSync(ORDERS_JSON_PATH, JSON.stringify(orders, null, 2), "utf8");
+  }
+
+  if (Array.isArray(cachedOrders)) {
+    const cachedTarget = cachedOrders.find((o) => o.orderId === orderId);
+    if (cachedTarget) {
+      cachedTarget.status = status;
+      cachedOrdersAt = Date.now();
+    }
   }
 
   await syncToGoogleSheets({
