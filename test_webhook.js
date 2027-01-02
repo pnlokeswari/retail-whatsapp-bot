@@ -340,7 +340,37 @@ async function runTests() {
     assert.strictEqual(paidOrder.status, "PAID");
     console.log("PASS: Razorpay webhook verified signature and marked order PAID");
 
-    console.log("\nAll catalog, qty, availability, price, cart, checkout & Razorpay tests passed!");
+    // 10. Test Delivery Boy Portal (/delivery & /delivery/update)
+    process.env.DELIVERY_PIN = "4321";
+    const delLogin = await fetch(`${baseUrl}/delivery`);
+    assert.strictEqual(delLogin.status, 200);
+    assert.ok((await delLogin.text()).includes("Store Delivery Portal"));
+
+    const delBadPin = await fetch(`${baseUrl}/delivery?pin=0000`);
+    assert.strictEqual(delBadPin.status, 401);
+
+    const delDash = await fetch(`${baseUrl}/delivery?pin=4321`);
+    assert.strictEqual(delDash.status, 200);
+    assert.ok((await delDash.text()).includes(order.orderId));
+
+    const badUpdate = await fetch(`${baseUrl}/delivery/update`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: "0000", orderId: order.orderId, phone, status: "DELIVERED" }),
+    });
+    assert.strictEqual(badUpdate.status, 401);
+
+    const okUpdate = await fetch(`${baseUrl}/delivery/update`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: "4321", orderId: order.orderId, phone, status: "DELIVERED" }),
+    });
+    assert.strictEqual(okUpdate.status, 200);
+    const delivOrders = await (await fetch(`${baseUrl}/orders`)).json();
+    assert.strictEqual(delivOrders.orders.find((o) => o.orderId === order.orderId).status, "DELIVERED");
+    console.log("PASS: Delivery portal PIN auth & DELIVERED status update");
+
+    console.log("\nAll catalog, qty, availability, price, cart, checkout, Razorpay & delivery tests passed!");
   } finally {
     server.close();
     // Restore original catalog.json and remove test artifacts
