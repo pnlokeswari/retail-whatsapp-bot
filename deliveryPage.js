@@ -102,7 +102,7 @@ function renderDeliveryDashboard(orders, pin) {
 <body>
   <div class="header">
     <h1>🚚 Active Deliveries (${active.length})</h1>
-    <button class="refresh" onclick="location.reload()">↻ Refresh</button>
+    <button class="refresh" onclick="this.textContent='Loading...'; this.disabled=true; window.location.replace('/delivery?pin=' + encodeURIComponent(PIN) + '&refresh=1&t=' + Date.now())">↻ Refresh</button>
   </div>
   <div class="container">
     <div class="section-title">Pending / Out for Delivery</div>
@@ -126,7 +126,7 @@ function renderDeliveryDashboard(orders, pin) {
           body: JSON.stringify({ pin: PIN, orderId, phone, status })
         });
         if (!res.ok) throw new Error("Failed");
-        window.location.href = "/delivery?pin=" + encodeURIComponent(PIN) + "&t=" + Date.now();
+        window.location.replace("/delivery?pin=" + encodeURIComponent(PIN) + "&t=" + Date.now());
       } catch (err) {
         alert("Could not update order. Please try again.");
         btn.disabled = false;
