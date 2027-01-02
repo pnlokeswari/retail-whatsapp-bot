@@ -5,7 +5,7 @@
  *   ID | CategoryID | CategoryTitle | Name | Price | Qty | Unit
  *
  * Tab 2: "Orders" (Row 1 headers):
- *   OrderID | Timestamp | Phone | CustomerName | DeliveryNote | ItemsSummary | TotalAmount | Status
+ *   OrderID | Timestamp | Phone | CustomerName | DeliveryNote | ItemsSummary | TotalAmount | Status | DeliveredAt
  *
  * Tab 3: "Leads" (Row 1 headers):
  *   Timestamp | Phone | WhatsAppName | CustomerName | Requirement | PreferredTime | Source | ProductID | Status
@@ -166,6 +166,9 @@ function doPost(e) {
         for (var r = orderRows.length - 1; r >= 1; r--) {
           if (String(orderRows[r][0]).trim() === String(data.orderId).trim()) {
             ordersSheet.getRange(r + 1, 8).setValue(data.status || "PAID");
+            if (data.deliveredAt) {
+              ordersSheet.getRange(r + 1, 9).setValue(data.deliveredAt);
+            }
             break;
           }
         }
