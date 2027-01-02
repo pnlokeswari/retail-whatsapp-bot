@@ -126,7 +126,7 @@ function renderDeliveryDashboard(orders, pin) {
           body: JSON.stringify({ pin: PIN, orderId, phone, status })
         });
         if (!res.ok) throw new Error("Failed");
-        location.reload();
+        window.location.href = "/delivery?pin=" + encodeURIComponent(PIN) + "&t=" + Date.now();
       } catch (err) {
         alert("Could not update order. Please try again.");
         btn.disabled = false;
